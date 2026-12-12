@@ -3,6 +3,8 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
+import CartButton from '../components/CartButton';
+import AddToCartModal from '../components/AddToCartModal';
 
 // ── Fix default icon Leaflet ──────────────────────────────────────────────────
 delete L.Icon.Default.prototype._getIconUrl;
@@ -178,6 +180,8 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const [userName, setUserName] = useState('');
   const [userRole, setUserRole] = useState('');
   const [userAvatar, setUserAvatar] = useState(null);
+  const [userId, setUserId] = useState(null);
+  const [cartModalOpen, setCartModalOpen] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [settingOpen, setSettingOpen] = useState(false);
 
@@ -259,6 +263,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
       setUserName(user.user_name.split(' ')[0]);
       setUserRole(user.role);
       setUserAvatar(user.avatar_url || null);
+      setUserId(user.user_id);
     }
   }, []);
 
@@ -431,6 +436,11 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const mainImage = displayUrls[0];
   const subImages = displayUrls.slice(1);
 
+  // Keranjang: pemilik tidak bisa menyewa kos miliknya sendiri,
+  // dan kos harus aktif serta masih punya kamar kosong (aturan sama dengan backend).
+  const isOwnKos = !!userId && userId === kos.owner_id;
+  const canBook = kos.status === 'aktif' && Number(kos.available_unit) > 0;
+
   const openLightbox = (index) => {
     setLightboxStart(index);
     setLightboxOpen(true);
@@ -469,6 +479,8 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
                   Kelola Kos
                 </button>
               )}
+
+              <CartButton onClick={() => onNavigate('keranjang')} />
 
               <button
                 onClick={() => onNavigate('profil')}
@@ -1081,7 +1093,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
               }
             }}
             disabled={isLoggedIn && (!kos.latitude || !kos.longitude)}
-            className={`w-1/2 font-bold py-2.5 rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-2 ${
+            className={`flex-1 min-w-0 text-sm md:text-base font-bold py-2.5 rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-2 ${
               !isLoggedIn
                 ? 'border-2 border-gray-200 text-gray-400 bg-gray-100 cursor-pointer'
                 : 'border-2 border-blue-600 text-blue-600 disabled:opacity-40 disabled:cursor-not-allowed'
@@ -1098,6 +1110,26 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
               'Lihat Lokasi'
             )}
           </button>
+
+          {/* Tambah ke keranjang — disembunyikan untuk pemilik kos ini sendiri */}
+          {!isOwnKos && (
+            <button
+              onClick={() => (isLoggedIn ? setCartModalOpen(true) : onNavigate('login'))}
+              disabled={isLoggedIn && !canBook}
+              title={isLoggedIn && !canBook ? 'Kamar sedang tidak tersedia' : 'Tambah ke keranjang'}
+              className={`flex-1 min-w-0 text-sm md:text-base font-bold py-2.5 rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-1.5 border-2 ${
+                !isLoggedIn
+                  ? 'border-gray-200 text-gray-400 bg-gray-100'
+                  : 'border-blue-600 text-blue-600 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent'
+              }`}
+            >
+              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              <span className="truncate">{isLoggedIn && !canBook ? 'Penuh' : 'Keranjang'}</span>
+            </button>
+          )}
+
           <button
             onClick={() => {
               if (!isLoggedIn) {
@@ -1116,7 +1148,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
               window.open(`https://wa.me/${normalized}`, '_blank');
             }}
             disabled={isLoggedIn && !kos.whatsapp_contact}
-            className={`w-1/2 font-bold py-2.5 rounded-xl transition-all active:scale-95 shadow-sm flex items-center justify-center gap-2 ${
+            className={`flex-1 min-w-0 text-sm md:text-base font-bold py-2.5 rounded-xl transition-all active:scale-95 shadow-sm flex items-center justify-center gap-2 ${
               !isLoggedIn
                 ? 'bg-gray-100 text-gray-400 border-2 border-gray-200 cursor-pointer'
                 : 'bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 disabled:cursor-not-allowed'
@@ -1135,6 +1167,15 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
           </button>
         </div>
       </div>
+
+      {cartModalOpen && (
+        <AddToCartModal
+          kos={kos}
+          onClose={() => setCartModalOpen(false)}
+          onGoToCart={() => onNavigate('keranjang')}
+          onSessionExpired={() => onNavigate('login')}
+        />
+      )}
 
       {/* ════════════════════════════════════════════════════════
           SETTING SIDEBAR — identik dengan UserWishlist.jsx
