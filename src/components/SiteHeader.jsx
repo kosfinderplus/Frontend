@@ -24,7 +24,7 @@ function readUser() {
 
 const SETTING_SECTIONS = [
   { section: 'Profil',   items: [{ label: 'Ubah Profil', sub: 'Nama, foto, dan info pribadi', key: 'profil' }] },
-  { section: 'Belanja',  items: [{ label: 'Keranjang', sub: 'Kos yang ingin disewa', key: 'keranjang' }] },
+  { section: 'Belanja',  items: [{ label: 'Keranjang', sub: 'Kos yang ingin disewa', key: 'keranjang' }, { label: 'Pesanan Saya', sub: 'Status pembayaran dan sewa', key: 'pesanan' }] },
   { section: 'Riwayat',  items: [{ label: 'Riwayat Pencarian', key: 'riwayat' }] },
   { section: 'Keamanan', items: [{ label: 'Ubah Password', key: 'profil' }] },
   { section: 'Bantuan',  items: [{ label: 'Tanya KosFinder+', key: 'bantuan' }] },
@@ -40,7 +40,7 @@ const SETTING_SECTIONS = [
  * Tampilan sama dengan header di Home/Wishlist/Riwayat, tapi dalam satu komponen
  * agar halaman baru tidak perlu menyalin ±200 baris markup.
  *
- * @param {string} active  menu yang sedang aktif: 'search' | 'wishlist' | 'riwayat' | 'keranjang'
+ * @param {string} active  menu yang sedang aktif: 'search' | 'wishlist' | 'riwayat' | 'keranjang' | 'pesanan'
  */
 export default function SiteHeader({ active, onNavigate }) {
   const [user] = useState(readUser);

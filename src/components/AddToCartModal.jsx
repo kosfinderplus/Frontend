@@ -7,6 +7,7 @@ import {
   addMonthsISO,
   CART_MIN_MONTHS,
   CART_MAX_MONTHS,
+  MAX_START_DAYS,
 } from '../lib/cartApi';
 
 const DURATION_OPTIONS = Array.from(
@@ -41,7 +42,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
     setSubmitting(true);
     setError(null);
     try {
-      const { message } = await cartApi.add({ kosId: kos.kos_id, durationMonths: duration, startDate });
+      const { message } = await cartApi.add({ kosId: kos.kos_id, durationMonths: duration, startDate, price });
       setSuccess(message);
     } catch (err) {
       if (err.status === 401) { onSessionExpired(); return; }
@@ -94,6 +95,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
                   required
                   value={startDate}
                   min={todayISO()}
+                  max={todayISO(MAX_START_DAYS)}
                   onChange={(e) => setStartDate(e.target.value)}
                   className="border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
@@ -132,7 +134,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
             >
               {submitting ? 'Menambahkan…' : 'Tambah ke Keranjang'}
             </button>
-            <p className="text-[11px] text-gray-400 text-center -mt-1">Harga mengikuti harga kos saat ini dan bisa berubah sebelum pembayaran.</p>
+            <p className="text-[11px] text-gray-400 text-center -mt-1">Mulai sewa paling lambat {MAX_START_DAYS} hari dari sekarang. Kalau harga naik sebelum checkout, kami minta persetujuanmu dulu.</p>
           </form>
         )}
       </div>

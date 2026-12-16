@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import SiteHeader from '../components/SiteHeader';
+import Checkout from './Checkout';
 import {
   cartApi,
   formatRupiah,
@@ -7,6 +8,8 @@ import {
   todayISO,
   CART_MIN_MONTHS,
   CART_MAX_MONTHS,
+  MAX_START_DAYS,
+  isStartDateOk,
 } from '../lib/cartApi';
 
 const DURATION_OPTIONS = Array.from(
@@ -17,7 +20,7 @@ const DURATION_OPTIONS = Array.from(
 const PLACEHOLDER_IMG = 'https://placehold.co/600x400?text=KosFinder';
 
 // ─── Satu baris item keranjang ───────────────────────────────────────────────
-function CartItemCard({ item, onSave, onApply, onRemove, onOpenDetail }) {
+function CartItemCard({ item, selected, onSelect, onSave, onApply, onRemove, onOpenDetail }) {
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -53,6 +56,8 @@ function CartItemCard({ item, onSave, onApply, onRemove, onOpenDetail }) {
     if (value) dateTimer.current = setTimeout(() => save({ startDate: value }), 600);
   };
 
+  const priceDiff = item.price_per_month - item.agreed_price;
+
   const remove = async () => {
     setRemoving(true);
     setError(null);
@@ -67,7 +72,17 @@ function CartItemCard({ item, onSave, onApply, onRemove, onOpenDetail }) {
 
   return (
     <div className={`bg-white border rounded-2xl p-4 md:p-5 shadow-sm flex flex-col sm:flex-row gap-4 transition-opacity ${
-      removing ? 'opacity-50' : ''} ${item.is_available ? 'border-gray-200' : 'border-red-200'}`}>
+      removing ? 'opacity-50' : ''} ${!item.is_available ? 'border-red-200' : selected ? 'border-blue-600' : 'border-gray-200'}`}>
+
+      <input
+        type="radio"
+        name="checkout-item"
+        checked={selected}
+        disabled={!item.is_available}
+        onChange={() => onSelect(item.id)}
+        aria-label={`Pilih ${item.kos_name} untuk checkout`}
+        className="w-5 h-5 shrink-0 sm:self-center accent-blue-600"
+      />
 
       {/* Foto */}
       <button
@@ -134,6 +149,7 @@ function CartItemCard({ item, onSave, onApply, onRemove, onOpenDetail }) {
               type="date"
               value={draftDate}
               min={todayISO()}
+              max={todayISO(MAX_START_DAYS)}
               disabled={removing}
               onChange={(e) => handleDateChange(e.target.value)}
               className="border border-gray-200 rounded-lg px-2.5 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-50"
@@ -151,6 +167,31 @@ function CartItemCard({ item, onSave, onApply, onRemove, onOpenDetail }) {
             </select>
           </label>
         </div>
+
+        {priceDiff !== 0 && (
+          <div
+            role="alert"
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs ${
+              priceDiff > 0 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-green-50 border-green-300 text-green-900'}`}
+          >
+            <p>
+              <b>Harga {priceDiff > 0 ? 'naik' : 'turun'} {formatRupiah(Math.abs(priceDiff))}.</b>{' '}
+              Dari {formatRupiah(item.agreed_price)} menjadi {formatRupiah(item.price_per_month)} per bulan.
+            </p>
+            <button
+              type="button"
+              disabled={saving || removing}
+              onClick={() => save({ agreedPrice: item.price_per_month })}
+              className="font-bold underline disabled:opacity-50"
+            >
+              {priceDiff > 0 ? 'Setuju harga baru' : 'Mengerti'}
+            </button>
+          </div>
+        )}
+
+        {!isStartDateOk(item.start_date) && (
+          <p className="text-xs text-red-600 font-medium">Pilih tanggal mulai dari hari ini sampai {MAX_START_DAYS} hari ke depan.</p>
+        )}
 
         <div className="flex flex-wrap items-end justify-between gap-2 pt-2 border-t border-gray-100">
           <p className="text-xs text-gray-500">
@@ -178,6 +219,9 @@ export default function Keranjang({ onNavigate, onNavigateDetail }) {
   const [loadError, setLoadError] = useState(null);
   const [clearing, setClearing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const [notice, setNotice] = useState(null); // alasan checkout dikembalikan ke keranjang
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -227,15 +271,20 @@ export default function Keranjang({ onNavigate, onNavigateDetail }) {
   };
 
   const items = cart?.items ?? [];
-  const summary = cart?.summary;
-  const unavailableCount = items.filter((it) => !it.is_available).length;
+  // Satu pesanan = satu kos; bawaannya kos pertama yang masih tersedia
+  const available = items.filter((it) => it.is_available);
+  const selected = available.find((it) => it.id === selectedId) ?? available[0];
+  // Harga yang naik harus disetujui dulu; backend memeriksa hal yang sama
+  const blocker = !selected ? null
+    : selected.price_per_month > selected.agreed_price ? 'Harga kos ini naik. Setujui harga barunya di daftar dulu.'
+    : !isStartDateOk(selected.start_date) ? 'Perbaiki tanggal mulai sewanya dulu.' : null;
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col font-sans">
       <SiteHeader active="keranjang" onNavigate={onNavigate} />
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 mt-8 mb-20">
-        <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-6 tracking-tight">Keranjang</h1>
+        <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-6 tracking-tight">{checkingOut ? 'Checkout' : 'Keranjang'}</h1>
 
         {isLoading && (
           <div className="flex items-center justify-center py-24 gap-3">
@@ -279,7 +328,11 @@ export default function Keranjang({ onNavigate, onNavigateDetail }) {
           </div>
         )}
 
-        {!isLoading && !loadError && items.length > 0 && (
+        {checkingOut && selected && (
+          <Checkout item={selected} onNavigate={onNavigate} onBack={(message) => { setCheckingOut(false); setNotice(message ?? null); load(); }} />
+        )}
+
+        {!isLoading && !loadError && items.length > 0 && !checkingOut && (
           <div className="grid lg:grid-cols-[1fr_320px] gap-6 items-start">
             {/* Daftar item */}
             <div className="flex flex-col gap-4">
@@ -287,6 +340,8 @@ export default function Keranjang({ onNavigate, onNavigateDetail }) {
                 <CartItemCard
                   key={item.id}
                   item={item}
+                  selected={item.id === selected?.id}
+                  onSelect={setSelectedId}
                   onSave={handleSave}
                   onApply={handleApply}
                   onRemove={handleRemove}
@@ -298,38 +353,27 @@ export default function Keranjang({ onNavigate, onNavigateDetail }) {
             {/* Ringkasan */}
             <aside className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm lg:sticky lg:top-28">
               <h2 className="font-extrabold text-gray-900 text-lg mb-4">Ringkasan</h2>
-              <ul className="space-y-2 text-sm mb-4">
-                {items.map((it) => (
-                  <li key={it.id} className="flex justify-between gap-3">
-                    <span className={`truncate ${it.is_available ? 'text-gray-600' : 'text-gray-400 line-through'}`}>
-                      {it.kos_name} <span className="text-gray-400">× {it.duration_months} bln</span>
-                    </span>
-                    <span className="font-semibold text-gray-800 shrink-0">{formatRupiah(it.subtotal)}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="flex justify-between items-baseline border-t border-gray-100 pt-3 mb-4">
-                <span className="text-sm text-gray-500">Total ({items.length - unavailableCount} kos)</span>
-                <span className="text-xl font-black text-blue-600">{formatRupiah(summary.total_price)}</span>
-              </div>
-
-              {unavailableCount > 0 && (
-                <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-2 mb-3">
-                  {unavailableCount} kos tidak tersedia dan perlu dihapus sebelum lanjut.
-                </p>
+              {selected ? (
+                <>
+                  <p className="text-sm text-gray-600 mb-3">{selected.kos_name} <span className="text-gray-500">× {selected.duration_months} bln</span></p>
+                  <div className="flex justify-between items-baseline border-t border-gray-100 pt-3 mb-4">
+                    <span className="text-sm text-gray-500">Total</span>
+                    <span className="text-xl font-black text-blue-600">{formatRupiah(selected.subtotal)}</span>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">Semua kos di keranjang sedang tidak tersedia.</p>
               )}
-
+              {(blocker || notice) && <p role="alert" className="text-xs text-amber-900 bg-amber-50 rounded-lg px-3 py-2 mb-3">{blocker || notice}</p>}
               <button
                 type="button"
-                disabled
-                title="Pembayaran online belum tersedia"
-                className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl opacity-50 cursor-not-allowed"
+                disabled={!selected || !!blocker}
+                onClick={() => { setNotice(null); setCheckingOut(true); }}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Lanjut ke Pembayaran
+                Lanjut ke Checkout
               </button>
-              <p className="text-[11px] text-gray-400 text-center mt-2">
-                Pembayaran online segera hadir. Untuk sekarang, hubungi pemilik lewat halaman detail kos.
-              </p>
+              {items.length > 1 && <p className="text-[11px] text-gray-500 text-center mt-2">Satu pesanan untuk satu kos. Pilih kosnya di daftar.</p>}
 
               <div className="mt-4 pt-4 border-t border-gray-100 text-center">
                 {confirmClear ? (

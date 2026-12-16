@@ -10,6 +10,7 @@ export const CART_CHANGED_EVENT = 'kosfinder:cart-changed';
 
 export const CART_MIN_MONTHS = 1;
 export const CART_MAX_MONTHS = 12;
+export const MAX_START_DAYS = 3; // sama dengan Order::MAX_START_DAYS di backend
 
 export class ApiError extends Error {
   constructor(message, status, errors = {}) {
@@ -19,9 +20,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+/** `guest: true` untuk data publik yang boleh dibuka tanpa login. */
+export async function request(path, { method = 'GET', body, guest = false } = {}) {
   const token = localStorage.getItem('token');
-  if (!token) throw new ApiError('Silakan masuk terlebih dahulu.', 401);
+  const isForm = body instanceof FormData;
+  if (!token && !guest) throw new ApiError('Silakan masuk terlebih dahulu.', 401);
 
   let res;
   try {
@@ -29,10 +32,10 @@ async function request(path, { method = 'GET', body } = {}) {
       method,
       headers: {
         Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body && !isForm ? JSON.stringify(body) : body,
     });
   } catch {
     throw new ApiError('Tidak dapat terhubung ke server. Periksa koneksi internet Anda.', 0);
@@ -43,7 +46,7 @@ async function request(path, { method = 'GET', body } = {}) {
   if (!res.ok) {
     const fallback = {
       401: 'Sesi login sudah habis. Silakan masuk kembali.',
-      404: 'Item keranjang tidak ditemukan.',
+      404: 'Data tidak ditemukan.',
       422: 'Data yang dikirim tidak valid.',
     }[res.status] || 'Terjadi kesalahan pada server. Coba lagi nanti.';
     // Ambil pesan validasi pertama agar mudah ditampilkan ke pengguna
@@ -54,7 +57,7 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
-function notifyChanged(summary) {
+export function notifyChanged(summary) {
   window.dispatchEvent(new CustomEvent(CART_CHANGED_EVENT, { detail: summary }));
 }
 
@@ -66,20 +69,21 @@ export const cartApi = {
   },
 
   /** POST /cart → item (201 baru / 200 diperbarui) */
-  async add({ kosId, durationMonths, startDate }) {
+  async add({ kosId, durationMonths, startDate, price }) {
     const res = await request('/cart', {
       method: 'POST',
-      body: { kos_id: kosId, duration_months: durationMonths, start_date: startDate },
+      body: { kos_id: kosId, duration_months: durationMonths, start_date: startDate, agreed_price: price },
     });
     notifyChanged();
     return { item: res.data, message: res.message };
   },
 
   /** PATCH /cart/{id} → item */
-  async update(id, { durationMonths, startDate }) {
+  async update(id, { durationMonths, startDate, agreedPrice }) {
     const body = {};
     if (durationMonths !== undefined) body.duration_months = durationMonths;
     if (startDate !== undefined) body.start_date = startDate;
+    if (agreedPrice !== undefined) body.agreed_price = agreedPrice;
     const res = await request(`/cart/${encodeURIComponent(id)}`, { method: 'PATCH', body });
     notifyChanged();
     return res.data;
@@ -104,12 +108,16 @@ export const cartApi = {
 
 export const formatRupiah = (value) => `Rp ${Number(value || 0).toLocaleString('id-ID')}`;
 
-/** Tanggal lokal hari ini dalam format YYYY-MM-DD (untuk input type="date"). */
-export function todayISO() {
+/** Tanggal lokal hari ini (atau sekian hari lagi) dalam format YYYY-MM-DD, untuk input type="date". */
+export function todayISO(plusDays = 0) {
   const d = new Date();
+  d.setDate(d.getDate() + plusDays);
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+/** Tanggal mulai harus hari ini sampai MAX_START_DAYS hari ke depan. */
+export const isStartDateOk = (iso) => iso >= todayISO() && iso <= todayISO(MAX_START_DAYS);
 
 /** "2026-12-11" → "11 Des 2026" */
 export function formatDate(iso) {

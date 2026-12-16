@@ -570,6 +570,12 @@ export default function DashboardAdmin({ onNavigate }) {
                 </div>
               </div>
             )}
+            <button onClick={() => onNavigate('pesanan-admin')} style={{
+              padding: '7px 13px', borderRadius: 8, border: 'none', background: '#2563eb',
+              color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
+            }}>
+              Pesanan
+            </button>
             <button onClick={() => setConfirm({ action: 'logout' })} style={{
               display: 'flex', alignItems: 'center', gap: 6,
               padding: '7px 13px', borderRadius: 8,

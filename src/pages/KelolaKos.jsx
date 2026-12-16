@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
+import ManageOrders from './Admin/ManageOrders';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -319,11 +320,12 @@ export default function KelolaKos({ onNavigateBack }) {
       address: kos.address,
       price: kos.price,
       total_unit: kos.total_unit || '',       
-      available_unit: kos.available_unit || '',
-      description: kos.description,
+      available_unit: kos.available_unit ?? '',
+      available_unit_before: kos.available_unit, // backend memakai selisihnya, karena pesanan bisa masuk saat form terbuka
+      description: kos.description ?? '',
       whatsapp_contact: kos.whatsapp_contact || '',
-      latitude: parseFloat(kos.latitude),
-      longitude: parseFloat(kos.longitude),
+      latitude: parseFloat(kos.latitude) || null,
+      longitude: parseFloat(kos.longitude) || null,
     });
 
     // 2. Fetch data lengkap kos (fasilitas, rules, foto)
@@ -335,6 +337,7 @@ export default function KelolaKos({ onNavigateBack }) {
       const data = await res.json();
       if (data.success && data.data) {
         const full = data.data;
+        setFormData(f => ({ ...f, available_unit: full.available_unit, available_unit_before: full.available_unit }));
         // Fasilitas: simpan facility_id (integer) sesuai yang dipakai checkbox
         const facs = (full.facilities || []).map(f => f.facility_id ?? f.id).filter(Boolean);
         const rules = (full.rules || []).map(r => r.rule_id ?? r.id).filter(Boolean);
@@ -500,8 +503,8 @@ export default function KelolaKos({ onNavigateBack }) {
     formDataObj.append('total_unit', formData.total_unit);         
     formDataObj.append('available_unit', formData.available_unit);
     formDataObj.append('description', formData.description);
-    formDataObj.append('latitude', formData.latitude);
-    formDataObj.append('longitude', formData.longitude);
+    formDataObj.append('latitude', formData.latitude ?? '');
+    formDataObj.append('longitude', formData.longitude ?? '');
     formDataObj.append('whatsapp_contact', formData.whatsapp_contact);
 
     formDataObj.append('facilities', JSON.stringify(selectedFacilities));
@@ -518,6 +521,7 @@ export default function KelolaKos({ onNavigateBack }) {
     // 🔥 TRIK LARAVEL: Jika sedang edit, sisipkan _method PUT
     if (isEditing) {
       formDataObj.append('_method', 'PUT');
+      formDataObj.append('available_unit_before', formData.available_unit_before);
     }
 
     const token = localStorage.getItem('token');
@@ -863,6 +867,14 @@ export default function KelolaKos({ onNavigateBack }) {
             <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
             <span className="leading-tight">Review</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('pesanan')}
+            className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-3 px-1 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${activeTab === 'pesanan' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
+          >
+            <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+            <span className="leading-tight">Pesanan</span>
+          </button>
         </div>
 
         {/* KONTEN BERDASARKAN TAB AKTIF */}
@@ -1032,6 +1044,8 @@ export default function KelolaKos({ onNavigateBack }) {
               </div>
             </div>
           )}
+
+          {activeTab === 'pesanan' && <ManageOrders />}
 
           {/* --- TAB: KOS SAYA --- */}
           {activeTab === 'kos-saya' && (
@@ -1226,8 +1240,8 @@ export default function KelolaKos({ onNavigateBack }) {
                   {/* Peta Lokasi — Leaflet + OpenStreetMap (gratis, tanpa API key) */}
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Tandai Lokasi Presisi di Peta</label>
                   <LocationPickerMap
-                    latitude={formData.latitude}
-                    longitude={formData.longitude}
+                    latitude={formData.latitude ?? -7.282356}
+                    longitude={formData.longitude ?? 112.794925}
                     onChange={(lat, lng) => setFormData({ ...formData, latitude: lat, longitude: lng })}
                   />
                 </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
+import CartButton from '../components/CartButton';
 import IconCari from '../assets/material-symbols-light_search.svg';
 import IconWishlist from '../assets/tdesign_heart.svg';
 import IconSetting from '../assets/mdi-light_settings.svg';
@@ -207,6 +208,7 @@ export default function SearchPage({ initialParams, onNavigate, onNavigateBack }
                 </button>
               )}
               
+              <CartButton onClick={() => onNavigate('keranjang')} />
               <button onClick={() => onNavigate('profil')} className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-blue-200">
                 {userAvatar ? (
                   <img src={userAvatar} alt={userName} className="w-full h-full object-cover" />
@@ -490,7 +492,7 @@ export default function SearchPage({ initialParams, onNavigate, onNavigateBack }
             <div className="flex-1 px-4 py-5 space-y-6">
               {[
                 { label: 'Profil', items: [{ title: 'Ubah Profil', sub: 'Nama, foto, dan info pribadi', key: 'profil' }] },
-                { label: 'Riwayat', items: [{ title: 'Riwayat Pencarian', key: 'riwayat' }] },
+                { label: 'Riwayat', items: [{ title: 'Pesanan Saya', key: 'pesanan' }, { title: 'Riwayat Pencarian', key: 'riwayat' }] },
                 { label: 'Keamanan', items: [{ title: 'Ubah Password', key: 'profil' }] },
                 { label: 'Bantuan', items: [{ title: 'Tanya KosFinder+', key: 'bantuan' }] },
                 { label: 'Lainnya', items: [{ title: 'Tentang Kami', key: 'tentang' }, { title: 'Kebijakan Privasi', key: 'kebijakan' }, { title: 'Kredit & Atribut', key: 'kredit' }] },

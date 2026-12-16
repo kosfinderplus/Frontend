@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
+import CartButton from '../components/CartButton';
 import BgHero from '../assets/landing kosfinder 1.svg'; 
 import IconCari from '../assets/material-symbols-light_search.svg';
 import IconWishlist from '../assets/tdesign_heart.svg';
@@ -128,6 +129,7 @@ export default function Home({ onNavigate }) {
                 </button>
               )}
               
+              <CartButton onClick={() => onNavigate('keranjang')} />
               <button 
                 onClick={() => onNavigate('profil')}
                 className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-blue-200"
@@ -416,6 +418,15 @@ export default function Home({ onNavigate }) {
               <div>
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 mb-2">Riwayat</p>
                 <div className="bg-white rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm">
+                  <button
+                    onClick={() => { setSettingOpen(false); onNavigate('pesanan'); }}
+                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"
+                  >
+                    <p className="text-sm font-semibold text-gray-800">Pesanan Saya</p>
+                    <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/>
+                    </svg>
+                  </button>
                   <button
                     onClick={() => { setSettingOpen(false); onNavigate('riwayat'); }}
                     className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"

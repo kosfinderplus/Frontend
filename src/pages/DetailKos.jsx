@@ -1,9 +1,13 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
 import CartButton from '../components/CartButton';
+import ImageLightbox from '../components/ImageLightbox';
+import KosSerupa from '../components/KosSerupa';
+import StarRating from '../components/StarRating';
+import UlasanKos from '../components/UlasanKos';
 import AddToCartModal from '../components/AddToCartModal';
 
 // ── Fix default icon Leaflet ──────────────────────────────────────────────────
@@ -63,111 +67,6 @@ function ItemBubble({ iconUrl, label, variant = 'facility' }) {
   );
 }
 
-function StarRating({ count = 5, max = 5 }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {[...Array(max)].map((_, i) => (
-        <svg key={i} className={`w-4 h-4 ${i < count ? 'text-orange-400' : 'text-gray-200'}`} fill="currentColor" viewBox="0 0 20 20">
-          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
-function ImageLightbox({ images, startIndex, onClose }) {
-  const [current, setCurrent] = useState(startIndex);
-
-  const prev = useCallback(() => setCurrent(i => (i - 1 + images.length) % images.length), [images.length]);
-  const next = useCallback(() => setCurrent(i => (i + 1) % images.length), [images.length]);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (e.key === 'ArrowLeft') prev();
-      if (e.key === 'ArrowRight') next();
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [prev, next, onClose]);
-
-  useEffect(() => {
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
-
-  return (
-    <div
-      className="fixed inset-0 z-[9999] bg-black/90 flex flex-col items-center justify-center"
-      onClick={onClose}
-    >
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 text-white/70 text-sm font-medium">
-        {current + 1} / {images.length}
-      </div>
-
-      <button
-        className="absolute top-4 right-4 text-white/70 hover:text-white text-3xl font-light leading-none transition-colors"
-        onClick={onClose}
-        aria-label="Tutup"
-      >
-        ×
-      </button>
-
-      <div
-        className="relative w-full max-w-4xl px-16 flex items-center justify-center"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <img
-          src={images[current]}
-          alt={`Foto ${current + 1}`}
-          className="max-h-[80vh] max-w-full object-contain rounded-lg select-none"
-        />
-      </div>
-
-      {images.length > 1 && (
-        <button
-          className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
-          onClick={(e) => { e.stopPropagation(); prev(); }}
-          aria-label="Foto sebelumnya"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-      )}
-
-      {images.length > 1 && (
-        <button
-          className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
-          onClick={(e) => { e.stopPropagation(); next(); }}
-          aria-label="Foto berikutnya"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-      )}
-
-      {images.length > 1 && (
-        <div
-          className="absolute bottom-4 flex gap-2 px-4 overflow-x-auto max-w-full"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {images.map((url, i) => (
-            <button
-              key={i}
-              onClick={() => setCurrent(i)}
-              className={`flex-shrink-0 w-14 h-10 rounded overflow-hidden border-2 transition-all ${i === current ? 'border-white' : 'border-transparent opacity-50 hover:opacity-80'}`}
-            >
-              <img src={url} alt="" className="w-full h-full object-cover" />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function DetailKos({ kosId, onBack, onNavigate }) {
   const [kos, setKos] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -188,27 +87,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxStart, setLightboxStart] = useState(0);
 
-  // ── State Review ─────────────────────────────────────────────
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [reviewLightbox, setReviewLightbox] = useState({ open: false, images: [], index: 0 });
-
-  // Form review baru
-  const [reviewRating, setReviewRating] = useState(0);
-  const [reviewHover, setReviewHover] = useState(0);
-  const [reviewComment, setReviewComment] = useState('');
-  const [reviewPhotos, setReviewPhotos] = useState([]);   // File[] dari input
-  const [reviewPhotosPrev, setReviewPhotosPrev] = useState([]); // URL preview
-  const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [reviewError, setReviewError] = useState('');
-  const [reviewSuccess, setReviewSuccess] = useState(false);
-  const reviewPhotoRef = useRef(null);
-
-  // Form balasan pemilik
-  const [replyTarget, setReplyTarget] = useState(null);  // reviewid yang sedang dibalas
-  const [replyText, setReplyText] = useState('');
-  const [replySubmitting, setReplySubmitting] = useState(false);
-  // ─────────────────────────────────────────────────────────────
+  const [rating, setRating] = useState({ average: 0, total: 0 }); // ringkasan dari UlasanKos
 
   const mapSectionRef = useRef(null);
 
@@ -307,104 +186,6 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
         setIsLoading(false);
       });
   }, [kosId]);
-
-  // ── Fetch reviews kos ─────────────────────────────────────────
-  useEffect(() => {
-    if (!kosId) return;
-    setReviewsLoading(true);
-    fetch(`${API_BASE}/kos/${kosId}/reviews`, {
-      headers: { Accept: 'application/json' },
-    })
-      .then(r => r.json())
-      .then(data => {
-        if (data.success) setReviews(data.data || []);
-      })
-      .catch(() => {})
-      .finally(() => setReviewsLoading(false));
-  }, [kosId, reviewSuccess]);
-  // ─────────────────────────────────────────────────────────────
-
-  // ── Helper: submit review ─────────────────────────────────────
-  const handleSubmitReview = async () => {
-    if (reviewRating === 0) { setReviewError('Pilih rating terlebih dahulu.'); return; }
-    if (!reviewComment.trim()) { setReviewError('Tulis komentar terlebih dahulu.'); return; }
-    setReviewError('');
-    setReviewSubmitting(true);
-    const token = localStorage.getItem('token');
-    const formData = new FormData();
-    formData.append('kos_id', kosId);
-    formData.append('rating', reviewRating);
-    formData.append('comment', reviewComment);
-    reviewPhotos.forEach((file, i) => formData.append(`photos[${i}]`, file));
-    try {
-      const res = await fetch(`${API_BASE}/reviews`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        body: formData,
-      });
-      const data = await res.json();
-      if (data.success) {
-        setReviewRating(0);
-        setReviewComment('');
-        setReviewPhotos([]);
-        setReviewPhotosPrev([]);
-        setReviewSuccess(v => !v); // trigger re-fetch
-      } else {
-        setReviewError(data.message || 'Gagal mengirim ulasan.');
-      }
-    } catch {
-      setReviewError('Gagal menghubungi server.');
-    } finally {
-      setReviewSubmitting(false);
-    }
-  };
-
-  // ── Helper: submit balasan pemilik ────────────────────────────
-  const handleSubmitReply = async (reviewid) => {
-    if (!replyText.trim()) return;
-    setReplySubmitting(true);
-    const token = localStorage.getItem('token');
-    try {
-      const res = await fetch(`${API_BASE}/reviews/${reviewid}/reply`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ owner_reply: replyText }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setReplyTarget(null);
-        setReplyText('');
-        setReviewSuccess(v => !v); // trigger re-fetch
-      }
-    } catch {
-      // silent fail — bisa tambahkan toast di sini
-    } finally {
-      setReplySubmitting(false);
-    }
-  };
-
-  // ── Helper: preview foto sebelum upload ──────────────────────
-  const handlePhotoChange = (e) => {
-    const files = Array.from(e.target.files);
-    const remaining = 5 - reviewPhotos.length;
-    const added = files.slice(0, remaining);
-    setReviewPhotos(prev => [...prev, ...added]);
-    const previews = added.map(f => URL.createObjectURL(f));
-    setReviewPhotosPrev(prev => [...prev, ...previews]);
-  };
-
-  const removePhoto = (index) => {
-    setReviewPhotos(prev => prev.filter((_, i) => i !== index));
-    setReviewPhotosPrev(prev => {
-      URL.revokeObjectURL(prev[index]);
-      return prev.filter((_, i) => i !== index);
-    });
-  };
-  // ─────────────────────────────────────────────────────────────
 
   if (isLoading) {
     return (
@@ -668,9 +449,9 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
           </div>
 
           <div className="flex items-center gap-2 text-sm mb-2">
-            <StarRating count={4} max={5} />
-            <span className="font-bold">4.8</span>
-            <span className="text-gray-400">(12 Ulasan)</span>
+            <StarRating value={rating.average} />
+            <span className="font-bold">{rating.total ? rating.average.toFixed(1) : 'Baru'}</span>
+            <span className="text-gray-400">({rating.total} Ulasan)</span>
           </div>
 
           <p className="text-gray-500 text-sm mb-4">{kos.address}, {kos.city}</p>
@@ -832,250 +613,15 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
           </div>
         </section>
 
-        {/* === ULASAN — sistem review fungsional === */}
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm mb-10">
-          <h2 className="text-lg font-bold mb-1">Ulasan</h2>
-
-          {/* Ringkasan rating */}
-          {reviews.length > 0 && (
-            <div className="flex items-center gap-3 mb-5">
-              <span className="text-4xl font-black text-blue-600">
-                {(reviews.reduce((s, r) => s + parseFloat(r.rating), 0) / reviews.length).toFixed(1)}
-              </span>
-              <div>
-                <StarRating
-                  count={Math.round(reviews.reduce((s, r) => s + parseFloat(r.rating), 0) / reviews.length)}
-                  max={5}
-                />
-                <p className="text-xs text-gray-400 mt-0.5">{reviews.length} ulasan</p>
-              </div>
-            </div>
-          )}
-
-          {/* ── Daftar review ── */}
-          {reviewsLoading ? (
-            <div className="flex justify-center py-6">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500" />
-            </div>
-          ) : reviews.length === 0 ? (
-            <p className="text-sm text-gray-400 py-4 text-center">Belum ada ulasan untuk kos ini.</p>
-          ) : (
-            <div className="space-y-6 mb-6">
-              {reviews.map((review) => (
-                <div key={review.reviewid} className="border-b border-gray-100 pb-5 last:border-0 last:pb-0">
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-sm flex-shrink-0">
-                        {(review.user?.user_name || 'U').charAt(0).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-sm">{review.user?.user_name || 'Pengguna'}</h3>
-                          <span className="bg-blue-100 text-blue-700 text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-wider">Penyewa</span>
-                        </div>
-                        <StarRating count={Math.round(parseFloat(review.rating))} max={5} />
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-gray-400 font-medium flex-shrink-0">
-                      {new Date(review.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </span>
-                  </div>
-
-                  <p className="text-sm text-gray-600 mb-3 leading-relaxed">{review.comment}</p>
-
-                  {/* Foto review */}
-                  {review.photos && review.photos.length > 0 && (
-  <div className="flex gap-2 mb-3 flex-wrap">
-    {review.photos.map((photo, idx) => {
-      // 1. Pastikan URL selalu menggunakan absolute URL backend
-      const imageUrl = photo.photo_url.startsWith('http') 
-        ? photo.photo_url 
-        : `${import.meta.env.VITE_APP_BASE_URL}${photo.photo_url}`;
-
-      return (
-        <img
-          key={photo.photo_id}
-          src={imageUrl}
-          alt={`Foto ulasan ${idx + 1}`}
-          referrerPolicy="no-referrer" // Tambahkan ini sebagai pengaman
-          className="w-20 h-16 rounded-lg object-cover border cursor-pointer hover:opacity-90 transition-opacity"
-          onClick={() => setReviewLightbox({
-            open: true,
-            // 2. Pastikan array untuk lightbox juga menggunakan absolute URL
-            images: review.photos.map(p => p.photo_url.startsWith('http') ? p.photo_url : `${import.meta.env.VITE_APP_BASE_URL}${p.photo_url}`),
-            index: idx,
-          })}
+        <UlasanKos
+          kosId={kosId}
+          canReview={kos.can_review}
+          isOwner={isOwnKos}
+          onSummary={setRating}
+          onReviewed={() => setKos(k => ({ ...k, can_review: false }))}
         />
-      );
-    })}
-  </div>
-)}
 
-                  {/* Balasan pemilik */}
-                  {review.owner_reply && (
-                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-2">
-                      <p className="text-xs font-bold text-amber-700 mb-1">Tanggapan Pemilik Kos</p>
-                      <p className="text-sm text-gray-700 leading-relaxed">{review.owner_reply}</p>
-                      {review.owner_replied_at && (
-                        <p className="text-[10px] text-gray-400 mt-1">
-                          {new Date(review.owner_replied_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Tombol balas — hanya pemilik kos yang bisa */}
-                  {userRole === 'pemilik' && !review.owner_reply && (
-                    <div className="mt-2">
-                      {replyTarget === review.reviewid ? (
-                        <div className="mt-2">
-                          <textarea
-                            value={replyText}
-                            onChange={e => setReplyText(e.target.value)}
-                            placeholder="Tulis tanggapan kamu sebagai pemilik kos..."
-                            className="w-full border border-gray-200 rounded-lg p-3 text-sm outline-none focus:border-blue-400 resize-none"
-                            rows={3}
-                          />
-                          <div className="flex gap-2 mt-2">
-                            <button
-                              onClick={() => handleSubmitReply(review.reviewid)}
-                              disabled={replySubmitting || !replyText.trim()}
-                              className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg disabled:opacity-50"
-                            >
-                              {replySubmitting ? 'Mengirim...' : 'Kirim Balasan'}
-                            </button>
-                            <button
-                              onClick={() => { setReplyTarget(null); setReplyText(''); }}
-                              className="text-gray-500 text-xs font-semibold px-4 py-2 rounded-lg border border-gray-200 hover:bg-gray-50"
-                            >
-                              Batal
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setReplyTarget(review.reviewid)}
-                          className="text-xs text-blue-600 font-semibold hover:underline mt-1"
-                        >
-                          + Balas ulasan ini
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* ── Form tambah review — hanya untuk penyewa (role bukan pemilik) ── */}
-          {isLoggedIn && userRole !== 'pemilik' ? (
-            <div className="border-t border-gray-100 pt-5">
-              <h3 className="font-bold text-sm mb-3">Tulis Ulasan Kamu</h3>
-
-              {/* Star selector */}
-              <div className="flex items-center gap-1 mb-3">
-                {[1, 2, 3, 4, 5].map(star => (
-                  <button
-                    key={star}
-                    onMouseEnter={() => setReviewHover(star)}
-                    onMouseLeave={() => setReviewHover(0)}
-                    onClick={() => setReviewRating(star)}
-                    className="focus:outline-none"
-                  >
-                    <svg
-                      className={`w-7 h-7 transition-colors ${star <= (reviewHover || reviewRating) ? 'text-orange-400' : 'text-gray-200'}`}
-                      fill="currentColor" viewBox="0 0 20 20"
-                    >
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  </button>
-                ))}
-                {reviewRating > 0 && (
-                  <span className="text-sm text-gray-500 ml-1">
-                    {['', 'Sangat Buruk', 'Kurang', 'Cukup', 'Bagus', 'Sangat Bagus'][reviewRating]}
-                  </span>
-                )}
-              </div>
-
-              {/* Textarea komentar */}
-              <textarea
-                value={reviewComment}
-                onChange={e => setReviewComment(e.target.value)}
-                placeholder="Ceritakan pengalamanmu tinggal di kos ini..."
-                className="w-full border border-gray-200 rounded-xl p-3.5 text-sm outline-none focus:border-blue-400 resize-none mb-3"
-                rows={4}
-              />
-
-              {/* Upload foto */}
-              <div className="mb-3">
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {reviewPhotosPrev.map((url, i) => (
-                    <div key={i} className="relative w-20 h-16">
-                      <img src={url} alt="" className="w-full h-full object-cover rounded-lg border" />
-                      <button
-                        onClick={() => removePhoto(i)}
-                        className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white rounded-full text-xs flex items-center justify-center leading-none hover:bg-red-600"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  ))}
-                  {reviewPhotos.length < 5 && (
-                    <button
-                      onClick={() => reviewPhotoRef.current?.click()}
-                      className="w-20 h-16 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center text-gray-400 hover:border-blue-400 hover:text-blue-400 transition-colors text-xs gap-1"
-                    >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                      </svg>
-                      Foto
-                    </button>
-                  )}
-                </div>
-                <p className="text-[11px] text-gray-400">Maks. 5 foto (opsional)</p>
-                <input
-                  ref={reviewPhotoRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="hidden"
-                  onChange={handlePhotoChange}
-                />
-              </div>
-
-              {reviewError && (
-                <p className="text-red-500 text-xs mb-2 font-medium">{reviewError}</p>
-              )}
-
-              <button
-                onClick={handleSubmitReview}
-                disabled={reviewSubmitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-all disabled:opacity-50 active:scale-95"
-              >
-                {reviewSubmitting ? 'Mengirim...' : 'Kirim Ulasan'}
-              </button>
-            </div>
-          ) : !isLoggedIn ? (
-            <div className="border-t border-gray-100 pt-4 text-center">
-              <p className="text-sm text-gray-500 mb-2">Masuk untuk menulis ulasan.</p>
-              <button
-                onClick={() => onNavigate('login')}
-                className="bg-blue-600 text-white text-sm font-bold px-6 py-2 rounded-xl hover:bg-blue-700 transition"
-              >
-                Masuk
-              </button>
-            </div>
-          ) : null}
-        </div>
-
-        {/* Lightbox foto review */}
-        {reviewLightbox.open && (
-          <ImageLightbox
-            images={reviewLightbox.images}
-            startIndex={reviewLightbox.index}
-            onClose={() => setReviewLightbox({ open: false, images: [], index: 0 })}
-          />
-        )}
+        <KosSerupa kosId={kosId} onOpen={(id) => onNavigate(`detail-${id}`)} />
 
       </main>
 
@@ -1209,7 +755,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
             <div className="flex-1 px-4 py-5 space-y-6">
               {[
                 { section: 'Profil',    items: [{ label: 'Ubah Profil', sub: 'Nama, foto, dan info pribadi', key: 'profil' }] },
-                { section: 'Riwayat',  items: [{ label: 'Riwayat Pencarian', key: 'riwayat' }] },
+                { section: 'Riwayat',  items: [{ label: 'Pesanan Saya', key: 'pesanan' }, { label: 'Riwayat Pencarian', key: 'riwayat' }] },
                 { section: 'Keamanan', items: [{ label: 'Ubah Password', key: 'profil' }] },
                 { section: 'Bantuan',  items: [{ label: 'Tanya KosFinder+', key: 'bantuan' }] },
                 { section: 'Lainnya',  items: [

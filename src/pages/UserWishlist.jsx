@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
+import CartButton from '../components/CartButton';
 import IconCari from '../assets/material-symbols-light_search.svg';
 import IconWishlist from '../assets/Icon-Wishlist.svg';
 import IconSetting from '../assets/mdi-light_settings.svg';
@@ -152,6 +153,7 @@ export default function UserWishlist({ onNavigateDetail, onNavigate }) {
                 </button>
               )}
 
+              <CartButton onClick={() => onNavigate('keranjang')} />
               <button
                 onClick={() => onNavigate('profil')}
                 className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-blue-200"
@@ -388,7 +390,7 @@ export default function UserWishlist({ onNavigateDetail, onNavigate }) {
             <div className="flex-1 px-4 py-5 space-y-6">
               {[
                 { section: 'Profil',    items: [{ label: 'Ubah Profil', sub: 'Nama, foto, dan info pribadi', key: 'profil' }] },
-                { section: 'Riwayat',  items: [{ label: 'Riwayat Pencarian', key: 'riwayat' }] },
+                { section: 'Riwayat',  items: [{ label: 'Pesanan Saya', key: 'pesanan' }, { label: 'Riwayat Pencarian', key: 'riwayat' }] },
                 { section: 'Keamanan', items: [{ label: 'Ubah Password', key: 'profil' }] },
                 { section: 'Bantuan',  items: [{ label: 'Tanya KosFinder+', key: 'bantuan' }] },
                 { section: 'Lainnya',  items: [

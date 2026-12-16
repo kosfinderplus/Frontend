@@ -9,6 +9,9 @@ import RegisterPencari from './pages/Register';
 import Profil from './pages/Profil';
 import KelolaKos from './pages/KelolaKos';
 import Riwayat from './pages/Riwayat';
+import Keranjang from './pages/Keranjang';
+import PesananSaya from './pages/PesananSaya';
+import ManageOrders from './pages/Admin/ManageOrders';
 import DashboardAdminVerifikasi from './pages/Admin/DashboardAdmin';
 
 // ─── Helper: ambil role user dari localStorage ────────────────────────────────
@@ -29,16 +32,25 @@ const isLoggedIn = () => {
 // ─── Guard: halaman yang hanya boleh diakses role tertentu ───────────────────
 const PAGE_GUARDS = {
   'verifikasi-admin': ['admin'],
+  'pesanan-admin':    ['admin'],
   'dashboardAdmin':   ['pemilik', 'admin'],
   'dashboard':        ['pemilik', 'admin'],
   'kelola-kos':       ['pemilik', 'admin'],
   'wishlist':         ['pencari', 'pemilik', 'admin'],
   'riwayat':          ['pencari', 'pemilik', 'admin'],
+  'keranjang':        ['pencari', 'pemilik', 'admin'],
+  'pesanan':          ['pencari', 'pemilik', 'admin'],
   'profil':           ['pencari', 'pemilik', 'admin'],
 };
 
 // ─── Halaman yang redirect ke login (bukan 403) saat belum login ─────────────
-const LOGIN_REQUIRED_PAGES = ['wishlist', 'riwayat', 'profil'];
+const LOGIN_REQUIRED_PAGES = ['wishlist', 'riwayat', 'profil', 'keranjang', 'pesanan'];
+
+// Halaman yang dibuka dengan namanya sendiri; id lain dianggap id kos (→ detail-<id>)
+const STATIC_PAGES = new Set([
+  'home', 'search', 'register', 'login', 'wishlist', 'riwayat', 'profil', 'kelola-kos',
+  'keranjang', 'pesanan', 'ubah-password', 'bantuan', 'tentang', 'kebijakan', 'kredit',
+]);
 
 export default function App() {
   // Persist halaman terakhir: ambil dari localStorage saat pertama load
@@ -90,18 +102,7 @@ export default function App() {
   };
 
   const handleHomeNavigate = (id, params) => {
-    if (id === 'search') navigateTo('search', params);
-    else if (id === 'register') navigateTo('register');
-    else if (id === 'login') navigateTo('login');
-    else if (id === 'wishlist') navigateTo('wishlist');
-    else if (id === 'riwayat') navigateTo('riwayat');
-    else if (id === 'profil') navigateTo('profil');
-    else if (id === 'kelola-kos') navigateTo('kelola-kos');
-    else if (id === 'ubah-password') navigateTo('ubah-password');
-    else if (id === 'bantuan') navigateTo('bantuan');
-    else if (id === 'tentang') navigateTo('tentang');
-    else if (id === 'kebijakan') navigateTo('kebijakan');
-    else if (id === 'kredit') navigateTo('kredit');
+    if (STATIC_PAGES.has(id)) navigateTo(id, params);
     else navigateTo(id.startsWith('detail-') ? id : `detail-${id}`);
   };
 
@@ -158,6 +159,7 @@ export default function App() {
       }
       return (
         <DetailKos 
+          key={kosId}
           kosId={kosId} 
           onBack={() => navigateTo('home')} 
           onNavigate={handleHomeNavigate}
@@ -175,15 +177,7 @@ export default function App() {
         return (
           <SearchPage 
             initialParams={searchParams} 
-            onNavigate={(id, params) => {
-              if (id === 'wishlist') navigateTo('wishlist'); 
-              else if (id === 'riwayat') navigateTo('riwayat');
-              else if (id === 'profil') navigateTo('profil');
-              else if (id === 'kelola-kos') navigateTo('kelola-kos');
-              else if (id === 'register') navigateTo('register');
-              else if (id === 'login') navigateTo('login');
-              else navigateTo(id.startsWith('detail-') ? id : `detail-${id}`); 
-            }} 
+            onNavigate={handleHomeNavigate}
             onNavigateBack={() => navigateTo('home')} 
           />
         );
@@ -259,6 +253,22 @@ export default function App() {
             onNavigate={(id, params) => navigateTo(id, params)}
             onSearch={(keyword) => navigateTo('search', { keyword })}
           />
+        );
+
+      case 'keranjang':
+        return <Keranjang onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />;
+
+      case 'pesanan':
+        return <PesananSaya onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />;
+
+      case 'pesanan-admin':
+        return (
+          <main className="min-h-screen bg-[#F5F5F5] px-4 py-6">
+            <div className="max-w-6xl mx-auto">
+              <button onClick={() => navigateTo('verifikasi-admin')} className="text-sm font-bold text-gray-500 hover:text-blue-600 mb-4">← Verifikasi pengguna</button>
+              <ManageOrders isAdmin />
+            </div>
+          </main>
         );
 
       case 'ubah-password':
