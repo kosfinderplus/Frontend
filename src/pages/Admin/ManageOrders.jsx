@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import StatusBadge from '../../components/StatusBadge';
 import { formatDate, formatRupiah } from '../../lib/cartApi';
-import { manageApi, ORDER_STATUS, paymentLabel } from '../../lib/orderApi';
+import { formatDateTime, isVerifying, manageApi, ORDER_STATUS, paymentLabel } from '../../lib/orderApi';
 
 const INPUT = 'border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white';
 
@@ -9,6 +9,10 @@ const INPUT = 'border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white';
 function actionsFor(order, isAdmin) {
   const onsite = order.payment_method === 'onsite';
   const list = [];
+  if (order.can_confirm_payment && isAdmin) {
+    list.push({ key: 'confirm_payment', label: 'Uang sudah masuk' });
+    if (isVerifying(order)) list.push({ key: 'reject_payment', label: 'Uang tidak ada', danger: true, required: true, note: 'Alasan untuk pembeli' });
+  }
   if (order.status === (onsite ? 'pending' : 'paid')) list.push({ key: 'confirm', label: 'Konfirmasi' });
   if (order.status === 'confirmed' && order.has_started) {
     list.push({ key: 'check_in', label: onsite ? 'Check-in & terima pembayaran' : 'Check-in' });
@@ -22,8 +26,7 @@ function actionsFor(order, isAdmin) {
       key: 'approve_refund',
       label: 'Setujui refund',
       required: order.refund_manual,
-      note: order.refund_manual ? 'Nomor bukti transfer ke pembeli'
-        : order.total > 0 ? 'Catatan (opsional), dana dikembalikan lewat Midtrans' : 'Catatan (opsional), tidak ada dana yang perlu dikembalikan',
+      note: order.refund_manual ? 'Nomor bukti transfer ke pembeli' : 'Catatan (opsional), tidak ada dana yang perlu dikembalikan',
     });
     if (order.holds_room) list.push({ key: 'reject_refund', label: 'Tolak', danger: true, note: 'Alasan penolakan' });
   }
@@ -68,6 +71,19 @@ function OrderRow({ order, isAdmin, onChanged }) {
           <p className="text-xs text-gray-500">{paymentLabel(order)}{order.voucher_code && ` · ${order.voucher_code}`}</p>
         </div>
       </div>
+      {isVerifying(order) && (
+        <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-3 py-2 mt-2">
+          Pembeli mengirim bukti bayar {formatDateTime(order.payment_claimed_at)}.
+          {isAdmin ? ` Cocokkan nominal ${formatRupiah(order.total)} di mutasi QRIS sebelum menyetujui.` : ' Menunggu diperiksa admin.'}
+        </p>
+      )}
+      {order.payment_proof && (
+        <a href={order.payment_proof} target="_blank" rel="noreferrer" className="block w-fit mt-2 text-xs font-semibold text-blue-600">
+          {/* Foto aslinya bisa beberapa MB, jadi gambar kecil hanya untuk yang sedang diperiksa */}
+          {isVerifying(order) && <img src={order.payment_proof} alt="" loading="lazy" className="w-20 h-28 object-cover rounded-lg border border-gray-200 mb-1" />}
+          Lihat bukti bayar
+        </a>
+      )}
       {order.cancel_reason && <p className="text-xs text-gray-500 mt-2">Alasan: {order.cancel_reason}</p>}
       {order.refund_note && <p className="text-xs text-gray-500 mt-1">Catatan refund: {order.refund_note}</p>}
       {order.status === 'confirmed' && !order.has_started && (
@@ -141,7 +157,7 @@ function OrdersTab({ isAdmin }) {
           <option value="">Semua status</option>
           {Object.entries(ORDER_STATUS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
         </select>
-        <input aria-label="Cari pesanan" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Kode, kos, atau pembeli" className={`${INPUT} flex-1 min-w-40`} />
+        <input aria-label="Cari pesanan" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Kode, kos, pembeli, atau nominal" className={`${INPUT} flex-1 min-w-40`} />
         <button className="bg-blue-600 text-white font-bold text-sm rounded-lg px-4 py-2">Cari</button>
         <button type="button" onClick={load} className="border border-gray-200 bg-white font-semibold text-sm rounded-lg px-4 py-2">Muat ulang</button>
       </form>

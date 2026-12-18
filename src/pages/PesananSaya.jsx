@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import QrisPayment from '../components/QrisPayment';
 import SiteHeader from '../components/SiteHeader';
 import StatusBadge from '../components/StatusBadge';
 import { formatDate, formatRupiah } from '../lib/cartApi';
-import { formatDateTime, orderApi, paymentLabel } from '../lib/orderApi';
+import { isVerifying, orderApi, paymentLabel } from '../lib/orderApi';
 
 const PLACEHOLDER_IMG = 'https://placehold.co/600x400?text=KosFinder';
 
@@ -47,7 +48,13 @@ function OrderCard({ order, onChanged, onNavigateDetail }) {
         </div>
       </div>
 
-      {order.payment_url && <p className="text-xs text-amber-800 mt-3">Bayar sebelum {formatDateTime(order.expires_at)}.</p>}
+      {isVerifying(order) && (
+        <p className="text-xs text-amber-800 bg-amber-50 rounded-lg px-3 py-2 mt-3"><a href={order.payment_proof} target="_blank" rel="noreferrer" className="font-semibold underline">Bukti bayarmu</a> sedang diperiksa admin.</p>
+      )}
+      {order.payment_note && <p className="text-xs text-red-600 mt-3" role="alert">Pembayaran belum diterima: {order.payment_note}</p>}
+      {order.can_claim && !cancelling && (
+        <QrisPayment order={order} busy={busy} onClaim={(proof) => run(() => orderApi.claimPayment(order.id, proof))} />
+      )}
       {order.cancel_reason && <p className="text-xs text-gray-500 mt-3">Alasan pembatalan: {order.cancel_reason}</p>}
       {order.refund_note && <p className="text-xs text-gray-500 mt-1">Catatan refund: {order.refund_note}</p>}
       {error && <p className="text-xs text-red-600 mt-3" role="alert">{error}</p>}
@@ -78,14 +85,6 @@ function OrderCard({ order, onChanged, onNavigateDetail }) {
               {isPaid ? 'Ajukan refund' : 'Batalkan'}
             </button>
           )}
-          {order.payment_url && (
-            <>
-              <button onClick={() => run(() => orderApi.sync(order.id))} disabled={busy} className="text-sm font-bold border-2 border-gray-200 text-gray-700 rounded-xl px-4 py-2 disabled:opacity-60">
-                {busy ? 'Mengecek…' : 'Cek pembayaran'}
-              </button>
-              <a href={order.payment_url} className="text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl px-5 py-2.5">Bayar</a>
-            </>
-          )}
           {order.can_review && (
             <button onClick={() => onNavigateDetail(order.kos_id)} className="text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl px-5 py-2.5">Tulis ulasan</button>
           )}
@@ -101,28 +100,17 @@ export default function PesananSaya({ onNavigate, onNavigateDetail }) {
 
   const load = useCallback(async () => {
     try {
-      const data = await orderApi.list();
-      setOrders(data);
+      setOrders(await orderApi.list());
       setError(null);
-      return data;
     } catch (e) {
       if (e.status === 401) onNavigate('login');
       else setError(e.message);
-      return [];
     }
   // onNavigate dibuat ulang tiap render App; memasukkannya akan memicu muat ulang terus-menerus
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    // Baru kembali dari Midtrans: cek pesanan yang belum lunas, karena webhook bisa belum sampai
-    load().then(async (data) => {
-      const unpaid = data.filter((o) => o.payment_url);
-      if (!unpaid.length) return;
-      await Promise.allSettled(unpaid.map((o) => orderApi.sync(o.id)));
-      load();
-    });
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
   return (
     <div className="min-h-screen bg-[#F5F5F5] flex flex-col font-sans">

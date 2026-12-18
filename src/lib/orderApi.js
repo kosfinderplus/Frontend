@@ -4,6 +4,8 @@ import { request, notifyChanged } from './cartApi';
 const id = encodeURIComponent;
 
 export const orderApi = {
+  vouchers: (cartItemId) => request(`/vouchers?cart_item_id=${id(cartItemId)}`).then((r) => r.data),
+
   checkVoucher: (cartItemId, code) =>
     request('/vouchers/check', { method: 'POST', body: { cart_item_id: cartItemId, code } }).then((r) => r.data),
 
@@ -17,7 +19,11 @@ export const orderApi = {
   },
 
   list: () => request('/orders').then((r) => r.data),
-  sync: (orderId) => request(`/orders/${id(orderId)}/sync`, { method: 'POST' }).then((r) => r.data),
+  claimPayment: (orderId, proof) => {
+    const body = new FormData();
+    body.append('proof', proof);
+    return request(`/orders/${id(orderId)}/claim-payment`, { method: 'POST', body });
+  },
   cancel: (orderId, reason) => request(`/orders/${id(orderId)}/cancel`, { method: 'POST', body: { reason } }),
 };
 
@@ -44,16 +50,20 @@ export const ORDER_STATUS = {
   refunded:         { label: 'Dana dikembalikan',   style: 'bg-gray-200 text-gray-700' },
 };
 
-/** Pesanan bayar di tempat yang masih "pending" menunggu konfirmasi, bukan pembayaran. */
-export const statusLabel = (order) =>
-  order.status === 'pending' && order.payment_method === 'onsite'
-    ? 'Menunggu konfirmasi'
-    : ORDER_STATUS[order.status]?.label ?? order.status;
+/** Pembeli sudah melapor membayar QRIS, admin belum memeriksanya. */
+export const isVerifying = (order) => !!order.payment_claimed_at && !order.paid_at;
+
+export const statusLabel = (order) => {
+  if (isVerifying(order)) return 'Menunggu verifikasi';
+  // Pesanan bayar di tempat yang masih "pending" menunggu konfirmasi, bukan pembayaran
+  if (order.status === 'pending' && order.payment_method === 'onsite') return 'Menunggu konfirmasi';
+  return ORDER_STATUS[order.status]?.label ?? order.status;
+};
 
 export const paymentLabel = (order) =>
   order.payment_method === 'onsite'
     ? 'Bayar di tempat'
-    : `Online${order.payment_type ? ` (${order.payment_type.replace(/_/g, ' ')})` : ''}`;
+    : order.payment_type === 'voucher' ? 'Lunas dengan voucher' : 'QRIS';
 
 export const formatDateTime = (iso) =>
   iso ? new Date(iso).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
