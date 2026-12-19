@@ -69,10 +69,10 @@ export const cartApi = {
   },
 
   /** POST /cart → item (201 baru / 200 diperbarui) */
-  async add({ kosId, durationMonths, startDate, price }) {
+  async add({ kosId, roomTypeId, durationMonths, startDate, price }) {
     const res = await request('/cart', {
       method: 'POST',
-      body: { kos_id: kosId, duration_months: durationMonths, start_date: startDate, agreed_price: price },
+      body: { kos_id: kosId, room_type_id: roomTypeId, duration_months: durationMonths, start_date: startDate, agreed_price: price },
     });
     notifyChanged();
     return { item: res.data, message: res.message };

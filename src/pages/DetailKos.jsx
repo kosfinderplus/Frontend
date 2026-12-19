@@ -9,6 +9,7 @@ import KosSerupa from '../components/KosSerupa';
 import StarRating from '../components/StarRating';
 import UlasanKos from '../components/UlasanKos';
 import AddToCartModal from '../components/AddToCartModal';
+import RoomTypeList from '../components/RoomTypeList';
 
 // ── Fix default icon Leaflet ──────────────────────────────────────────────────
 delete L.Icon.Default.prototype._getIconUrl;
@@ -80,7 +81,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const [userRole, setUserRole] = useState('');
   const [userAvatar, setUserAvatar] = useState(null);
   const [userId, setUserId] = useState(null);
-  const [cartModalOpen, setCartModalOpen] = useState(false);
+  const [cartRoom, setCartRoom] = useState(null); // tipe kamar yang sedang dimasukkan ke keranjang
   const [wishlistLoading, setWishlistLoading] = useState(false);
   const [settingOpen, setSettingOpen] = useState(false);
 
@@ -210,17 +211,22 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
     ...allImages.filter(img => img.is_primary),
     ...allImages.filter(img => !img.is_primary),
   ];
-  const imageUrls = sortedImages.map(img => img.image_url).filter(Boolean);
+  // Galeri atas: foto kos lalu foto semua tipe kamar
+  const roomTypes = kos.room_types || [];
+  const imageUrls = [...sortedImages, ...roomTypes.flatMap(room => room.images)].map(img => img.image_url).filter(Boolean);
   const fallbackUrl = 'https://images.unsplash.com/photo-1505693314120-0d443867891c?w=1000&q=80';
   const displayUrls = imageUrls.length > 0 ? imageUrls : [fallbackUrl];
 
   const mainImage = displayUrls[0];
   const subImages = displayUrls.slice(1);
 
-  // Keranjang: pemilik tidak bisa menyewa kos miliknya sendiri,
-  // dan kos harus aktif serta masih punya kamar kosong (aturan sama dengan backend).
+  // Pesan kamar: bukan akun pemilik, bukan kos sendiri, dan kos aktif (aturan sama dengan backend).
   const isOwnKos = !!userId && userId === kos.owner_id;
-  const canBook = kos.status === 'aktif' && Number(kos.available_unit) > 0;
+  const isActive = kos.status === 'aktif';
+  const canPick = !isOwnKos && userRole !== 'pemilik' && isActive;
+  const canBook = isActive && Number(kos.available_unit) > 0;
+  const pickRoom = (room) => (isLoggedIn ? setCartRoom(room) : onNavigate('login'));
+  const scrollToRooms = () => document.getElementById('pilih-kamar')?.scrollIntoView({ behavior: 'smooth' });
 
   const openLightbox = (index) => {
     setLightboxStart(index);
@@ -438,6 +444,11 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
 
         {/* === INFO DASAR === */}
         <div className="mb-6">
+          {!isActive && (
+            <p className="mb-3 bg-gray-100 border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl px-4 py-3" role="status">
+              Kos ini sedang tidak aktif dan tidak menerima pesanan.
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-3 mb-2">
             <h1 className="text-2xl font-bold">{kos.kos_name}</h1>
             <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-blue-100 text-blue-700">
@@ -456,6 +467,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
 
           <p className="text-gray-500 text-sm mb-4">{kos.address}, {kos.city}</p>
           <div className="text-2xl font-black text-blue-600">
+            {roomTypes.length > 1 && <span className="text-sm text-gray-500 font-semibold">mulai </span>}
             Rp {Number(kos.price).toLocaleString('id-ID')}
             <span className="text-sm text-gray-400 font-normal">/bulan</span>
           </div>
@@ -577,9 +589,15 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
           </section>
         )}
 
+        {/* === TIPE KAMAR === */}
+        <section id="pilih-kamar" className="mb-8 scroll-mt-24">
+          <h2 className="text-lg font-bold mb-4">Pilih tipe kamar</h2>
+          <RoomTypeList roomTypes={roomTypes} canBook={canPick} onPick={pickRoom} />
+        </section>
+
         {/* === FASILITAS DINAMIS === */}
         <section className="mb-8">
-          <h2 className="text-lg font-bold mb-4">Fasilitas Utama</h2>
+          <h2 className="text-lg font-bold mb-4">Fasilitas Umum</h2>
           <div className="flex flex-wrap gap-3">
             {kos.facilities && kos.facilities.length > 0
               ? kos.facilities.map((fac) => (
@@ -657,22 +675,18 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
             )}
           </button>
 
-          {/* Tambah ke keranjang — disembunyikan untuk akun pemilik (aturan sama dengan backend) */}
-          {!isOwnKos && userRole !== 'pemilik' && (
+          {/* Pilih kamar — disembunyikan untuk akun pemilik dan kos nonaktif (aturan sama dengan backend) */}
+          {canPick && (
             <button
-              onClick={() => (isLoggedIn ? setCartModalOpen(true) : onNavigate('login'))}
-              disabled={isLoggedIn && !canBook}
-              title={isLoggedIn && !canBook ? 'Kamar sedang tidak tersedia' : 'Tambah ke keranjang'}
-              className={`flex-1 min-w-0 text-sm md:text-base font-bold py-2.5 rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-1.5 border-2 ${
-                !isLoggedIn
-                  ? 'border-gray-200 text-gray-400 bg-gray-100'
-                  : 'border-blue-600 text-blue-600 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent'
-              }`}
+              onClick={scrollToRooms}
+              disabled={!canBook}
+              title={!canBook ? 'Kamar sedang tidak tersedia' : 'Pilih tipe kamar'}
+              className="flex-1 min-w-0 text-sm md:text-base font-bold py-2.5 rounded-xl transition-transform active:scale-95 flex items-center justify-center gap-1.5 border-2 border-blue-600 text-blue-600 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
             >
               <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
-              <span className="truncate">{isLoggedIn && !canBook ? 'Penuh' : 'Keranjang'}</span>
+              <span className="truncate">{!canBook ? 'Penuh' : 'Pilih Kamar'}</span>
             </button>
           )}
 
@@ -714,10 +728,11 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
         </div>
       </div>
 
-      {cartModalOpen && (
+      {cartRoom && (
         <AddToCartModal
           kos={kos}
-          onClose={() => setCartModalOpen(false)}
+          roomType={cartRoom}
+          onClose={() => setCartRoom(null)}
           onGoToCart={() => onNavigate('keranjang')}
           onSessionExpired={() => onNavigate('login')}
         />

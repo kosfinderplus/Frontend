@@ -110,6 +110,7 @@ function CartItemCard({ item, selected, onSelect, onSave, onApply, onRemove, onO
             >
               {item.kos_name}
             </button>
+            <p className="text-sm font-semibold text-gray-700 mt-0.5 truncate">{item.room_type_name}</p>
             <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-gray-500">
               <span className="border border-blue-400 text-blue-600 px-2 py-0.5 rounded-full text-[10px] font-semibold">{item.gender_type}</span>
               <span className="truncate">{item.city}</span>
@@ -356,7 +357,7 @@ export default function Keranjang({ onNavigate, onNavigateDetail }) {
               <h2 className="font-extrabold text-gray-900 text-lg mb-4">Ringkasan</h2>
               {selected ? (
                 <>
-                  <p className="text-sm text-gray-600 mb-3">{selected.kos_name} <span className="text-gray-500">× {selected.duration_months} bln</span></p>
+                  <p className="text-sm text-gray-600 mb-3">{selected.kos_name} · {selected.room_type_name} <span className="text-gray-500">× {selected.duration_months} bln</span></p>
                   <div className="flex justify-between items-baseline border-t border-gray-100 pt-3 mb-4">
                     <span className="text-sm text-gray-500">Total</span>
                     <span className="text-xl font-black text-blue-600">{formatRupiah(selected.subtotal)}</span>

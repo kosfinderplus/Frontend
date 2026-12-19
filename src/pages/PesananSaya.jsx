@@ -38,6 +38,7 @@ function OrderCard({ order, onChanged, onNavigateDetail }) {
         <img src={order.image_url || PLACEHOLDER_IMG} alt="" className="w-full sm:w-36 h-32 sm:h-24 rounded-xl object-cover bg-gray-100" />
         <div className="flex-1 min-w-0 text-sm text-gray-600">
           <button onClick={() => onNavigateDetail(order.kos_id)} className="font-bold text-base text-gray-900 hover:text-blue-600 text-left">{order.kos_name}</button>
+          {order.room_type_name && <p className="font-semibold text-gray-700">{order.room_type_name}</p>}
           <p>{order.address}, {order.city}</p>
           <p className="mt-1">{formatDate(order.start_date)} – {formatDate(order.end_date)} · {order.duration_months} bulan</p>
           <p>{paymentLabel(order)}</p>

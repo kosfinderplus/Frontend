@@ -62,7 +62,7 @@ function OrderRow({ order, isAdmin, onChanged }) {
       <div className="flex flex-wrap justify-between gap-3">
         <div className="text-sm text-gray-600 min-w-0">
           <p className="font-mono font-bold text-gray-900">{order.id}</p>
-          <p className="font-semibold text-gray-800">{order.kos_name}</p>
+          <p className="font-semibold text-gray-800">{order.kos_name}{order.room_type_name && <span className="font-normal text-gray-500"> · {order.room_type_name}</span>}</p>
           <p>{order.buyer_name}{order.buyer_phone && ` · ${order.buyer_phone}`}</p>
           <p>{formatDate(order.start_date)} – {formatDate(order.end_date)} · {order.duration_months} bulan</p>
         </div>

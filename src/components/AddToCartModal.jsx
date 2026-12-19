@@ -21,7 +21,7 @@ const DURATION_OPTIONS = Array.from(
  * Pengguna memilih tanggal mulai dan durasi, melihat estimasi biaya,
  * lalu item dikirim ke POST /api/cart.
  */
-export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpired }) {
+export default function AddToCartModal({ kos, roomType, onClose, onGoToCart, onSessionExpired }) {
   const [startDate, setStartDate] = useState(todayISO());
   const [duration, setDuration] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -35,7 +35,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose, submitting]);
 
-  const price = Number(kos.price) || 0;
+  const price = Number(roomType.price) || 0;
   const endDate = startDate ? addMonthsISO(startDate, duration) : null;
 
   const handleSubmit = async (e) => {
@@ -43,7 +43,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
     setSubmitting(true);
     setError(null);
     try {
-      const { message } = await cartApi.add({ kosId: kos.kos_id, durationMonths: duration, startDate, price });
+      const { message } = await cartApi.add({ kosId: kos.kos_id, roomTypeId: roomType.room_type_id, durationMonths: duration, startDate, price });
       setSuccess(message);
     } catch (err) {
       if (err.status === 401) { onSessionExpired(); return; }
@@ -61,7 +61,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
         <div className="flex items-start justify-between gap-3 mb-5">
           <div className="min-w-0">
             <h2 id="add-to-cart-title" className="text-lg font-extrabold text-gray-900">Tambah ke Keranjang</h2>
-            <p className="text-sm text-gray-500 truncate">{kos.kos_name}</p>
+            <p className="text-sm text-gray-500 truncate">{kos.kos_name} · {roomType.name}</p>
           </div>
           <button onClick={onClose} disabled={submitting} aria-label="Tutup" className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 transition shrink-0">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" /></svg>

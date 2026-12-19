@@ -73,6 +73,7 @@ export default function Checkout({ item, onBack, onNavigate }) {
         <section className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
           <h2 className="font-extrabold text-gray-900 mb-3">Kos yang disewa</h2>
           <p className="font-bold text-gray-900">{item.kos_name}</p>
+          <p className="text-sm font-semibold text-gray-700">{item.room_type_name}</p>
           <p className="text-sm text-gray-500">{item.address}, {item.city}</p>
           <p className="text-sm text-gray-600 mt-2">{formatDate(item.start_date)} – {formatDate(item.end_date)} · {item.duration_months} bulan</p>
         </section>
