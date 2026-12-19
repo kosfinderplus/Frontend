@@ -70,7 +70,7 @@ function SectionHeader({ title, action }) {
 }
 
 // ─── FIELD ───────────────────────────────────────────────────────────────────
-function Field({ label, icon, value, onChange, type = 'text', placeholder, disabled, hint, rightEl, required }) {
+function Field({ label, icon, value, onChange, type = 'text', placeholder, disabled, hint, rightEl, required, list, inputMode, maxLength }) {
   const [focused, setFocused] = useState(false);
   return (
     <div style={{ marginBottom:16 }}>
@@ -86,6 +86,7 @@ function Field({ label, icon, value, onChange, type = 'text', placeholder, disab
         <span style={{ color: focused ? '#2563eb' : '#9ca3af', flexShrink:0 }}><Icon d={icon} size={15} /></span>
         <input
           type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled}
+          list={list} inputMode={inputMode} maxLength={maxLength} aria-label={label}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           style={{ flex:1, border:'none', outline:'none', background:'transparent', fontSize:14, color: disabled ? '#9ca3af' : '#111827', fontFamily:'inherit' }}
         />
@@ -93,6 +94,27 @@ function Field({ label, icon, value, onChange, type = 'text', placeholder, disab
       </div>
       {hint && <p style={{ fontSize:11, color:'#9ca3af', marginTop:4 }}>{hint}</p>}
     </div>
+  );
+}
+
+// ─── REKENING PENCAIRAN ──────────────────────────────────────────────────────
+const BANKS = ['BCA', 'BRI', 'BNI', 'Mandiri', 'BSI', 'CIMB Niaga', 'Permata', 'Danamon', 'BTN', 'SeaBank', 'Jago'];
+const EMPTY_BANK = { bank_name: '', bank_account_number: '', bank_account_name: '' };
+const bankComplete = (b) => b.bank_name.trim() && /^\d{5,30}$/.test(b.bank_account_number) && b.bank_account_name.trim();
+
+function BankFields({ value, onChange }) {
+  const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
+  return (
+    <>
+      <Field required label="Nama Bank" icon={IC.shield} value={value.bank_name} onChange={set('bank_name')}
+        placeholder="Contoh: BCA" list="daftar-bank" maxLength={50} />
+      <datalist id="daftar-bank">{BANKS.map((b) => <option key={b} value={b} />)}</datalist>
+      <Field required label="Nomor Rekening" icon={IC.id} value={value.bank_account_number} inputMode="numeric" maxLength={30}
+        onChange={(e) => onChange({ ...value, bank_account_number: e.target.value.replace(/\D/g, '') })}
+        placeholder="Hanya angka" hint="5–30 digit, tanpa spasi atau tanda baca." />
+      <Field required label="Nama Pemilik Rekening" icon={IC.user} value={value.bank_account_name} onChange={set('bank_account_name')}
+        placeholder="Sesuai buku tabungan" maxLength={100} hint="Harus sama dengan nama di KTP." />
+    </>
   );
 }
 
@@ -214,6 +236,9 @@ export default function Profil({ onNavigateBack }) {
   const [ktpFile, setKtpFile]             = useState(null);
   const [selfieFile, setSelfieFile]       = useState(null);
   const [isSubmitting, setIsSubmitting]   = useState(false);
+  const [bankForm, setBankForm]           = useState(EMPTY_BANK);
+  const [isBankMode, setIsBankMode]       = useState(false);
+  const [isSavingBank, setIsSavingBank]   = useState(false);
 
   const [toast, setToast] = useState(null);
   const showToast = (message, type = 'success') => setToast({ message, type });
@@ -226,6 +251,20 @@ export default function Profil({ onNavigateBack }) {
       setEditForm({ user_name: u.user_name || '', phone_whatsapp: u.phone_whatsapp || '' });
       if (u.avatar_url) setAvatarUrl(u.avatar_url);
     }
+    // Rekening tidak ada di data login lama; ambil hanya field rekening dari server
+    fetch(`${API_BASE}/user`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((fresh) => {
+        if (!fresh) return;
+        const bank = Object.fromEntries(['bank_name', 'bank_account_number', 'bank_account_name', 'bank_updated_at'].map((k) => [k, fresh[k] ?? null]));
+        setUser((prev) => {
+          if (!prev) return prev;
+          const upd = { ...prev, ...bank };
+          localStorage.setItem('user', JSON.stringify(upd));
+          return upd;
+        });
+      })
+      .catch(() => {});
   }, []);
 
   // ── Avatar ──
@@ -338,8 +377,10 @@ export default function Profil({ onNavigateBack }) {
   // ── Upgrade akun ──
   const handleUpgradeSubmit = async () => {
     if (!ktpFile || !selfieFile) return showToast('Harap unggah foto KTP dan Selfie.', 'error');
+    if (!bankComplete(bankForm)) return showToast('Lengkapi rekening pencairan. Nomor rekening 5–30 digit angka.', 'error');
     setIsSubmitting(true);
     const fd = new FormData(); fd.append('ktp_image', ktpFile); fd.append('selfie_image', selfieFile);
+    Object.entries(bankForm).forEach(([k, v]) => fd.append(k, v.trim()));
     try {
       const r = await fetch(`${API_BASE}/upgrade-account`, {
         method:'POST', headers:{ Authorization:`Bearer ${localStorage.getItem('token')}`, Accept:'application/json' }, body:fd
@@ -351,6 +392,33 @@ export default function Profil({ onNavigateBack }) {
       showToast('Dokumen terkirim! Verifikasi 1×24 jam.');
     } catch (e) { showToast(e.message, 'error'); }
     finally { setIsSubmitting(false); }
+  };
+
+  // ── Rekening pencairan (pemilik) ──
+  const openBankForm = () => {
+    setBankForm({
+      bank_name: user.bank_name || '', bank_account_number: user.bank_account_number || '', bank_account_name: user.bank_account_name || '',
+    });
+    setIsBankMode(true);
+  };
+
+  const handleSaveBank = async () => {
+    if (!bankComplete(bankForm)) return showToast('Lengkapi rekening pencairan. Nomor rekening 5–30 digit angka.', 'error');
+    setIsSavingBank(true);
+    try {
+      const r = await fetch(`${API_BASE}/bank-account`, {
+        method:'PUT',
+        headers:{ Authorization:`Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json', Accept:'application/json' },
+        body: JSON.stringify(Object.fromEntries(Object.entries(bankForm).map(([k, v]) => [k, v.trim()]))),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.message);
+      const upd = { ...user, ...d.data };
+      setUser(upd); localStorage.setItem('user', JSON.stringify(upd));
+      setIsBankMode(false);
+      showToast('Rekening pencairan disimpan.');
+    } catch (e) { showToast(e.message, 'error'); }
+    finally { setIsSavingBank(false); }
   };
 
   const togglePass = (field) => setShowPass(p => ({ ...p, [field]: !p[field] }));
@@ -600,16 +668,53 @@ export default function Profil({ onNavigateBack }) {
                         onChange={e => e.target.files[0] && setSelfieFile(e.target.files[0])} />
                     </div>
 
+                    <SectionHeader title="Rekening Pencairan Dana" />
+                    <p style={{ fontSize:13, color:'#6b7280', marginTop:-10, marginBottom:14 }}>
+                      Uang sewa yang dibayar lewat QRIS dicairkan admin ke rekening ini setelah penyewa check-in.
+                    </p>
+                    <BankFields value={bankForm} onChange={setBankForm} />
+
                     <div style={{ background:'#fefce8', border:'1px solid #fde047', borderRadius:8, padding:'9px 12px', fontSize:12, color:'#854d0e', marginBottom:14, display:'flex', gap:6, lineHeight:1.5 }}>
                       <Icon d={IC.shield} size={13} />
                       Dokumen Anda dienkripsi dan hanya digunakan untuk keperluan verifikasi.
                     </div>
 
-                    <Btn onClick={handleUpgradeSubmit} loading={isSubmitting} disabled={!ktpFile || !selfieFile} style={{ width:'100%' }}>
+                    <Btn onClick={handleUpgradeSubmit} loading={isSubmitting} disabled={!ktpFile || !selfieFile || !bankComplete(bankForm)} style={{ width:'100%' }}>
                       <Icon d={IC.upload} size={14} /> Kirim Pengajuan Verifikasi
                     </Btn>
                   </Card>
                 )
+              )}
+
+              {/* Rekening pencairan (pemilik) */}
+              {user.role === 'pemilik' && !isEditMode && !isPassMode && (
+                <Card style={isBankMode ? { animation:'fadeIn 0.2s ease', border:'1.5px solid #bfdbfe' } : {}}>
+                  <SectionHeader title="Rekening Pencairan"
+                    action={isBankMode ? (
+                      <button onClick={() => setIsBankMode(false)} aria-label="Tutup" style={{ background:'none', border:'none', cursor:'pointer', color:'#9ca3af' }}>
+                        <Icon d={IC.x} size={17} />
+                      </button>
+                    ) : (
+                      <button onClick={openBankForm} style={{ background:'none', border:'none', cursor:'pointer', color:'#2563eb', fontSize:13, fontWeight:700 }}>
+                        {user.bank_account_number ? 'Ubah' : 'Isi rekening'}
+                      </button>
+                    )}
+                  />
+                  {isBankMode ? (
+                    <>
+                      <BankFields value={bankForm} onChange={setBankForm} />
+                      <p style={{ fontSize:12, color:'#6b7280', marginBottom:12 }}>Admin akan melihat bahwa rekening baru saja diubah sebelum mentransfer.</p>
+                      <Btn onClick={handleSaveBank} loading={isSavingBank} disabled={!bankComplete(bankForm)} style={{ width:'100%' }}>Simpan Rekening</Btn>
+                    </>
+                  ) : user.bank_account_number ? (
+                    <p style={{ fontSize:14, color:'#111827', lineHeight:1.6 }}>
+                      <b>{user.bank_name}</b> · {user.bank_account_number}<br />
+                      <span style={{ color:'#6b7280' }}>a.n. {user.bank_account_name}</span>
+                    </p>
+                  ) : (
+                    <p style={{ fontSize:13, color:'#b45309' }}>Belum diisi. Dana pesanan QRIS tidak bisa dicairkan sebelum rekening diisi.</p>
+                  )}
+                </Card>
               )}
             </div>
           </div>

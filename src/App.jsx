@@ -234,6 +234,7 @@ export default function App() {
         return (
           <KelolaKos 
             onNavigateBack={() => navigateTo('home')} 
+            onNavigateProfil={() => navigateTo('profil')}
           />
         );
 

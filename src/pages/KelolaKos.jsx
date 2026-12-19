@@ -224,9 +224,17 @@ function StarRating({ count = 5, max = 5, size = 'sm' }) {
   );
 }
 
-export default function KelolaKos({ onNavigateBack }) {
+export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
   // State untuk mengontrol tab mana yang sedang aktif
   const [activeTab, setActiveTab] = useState('dashboard');
+
+  // Pemilik tanpa rekening pencairan tidak bisa menerima dana QRIS
+  const [needsBank, setNeedsBank] = useState(false);
+  useEffect(() => {
+    request('/user')
+      .then((u) => setNeedsBank(u?.role === 'pemilik' && !u.bank_account_number))
+      .catch(() => {});
+  }, []);
   
   const [formData, setFormData] = useState({
     kos_name: '',
@@ -890,6 +898,13 @@ export default function KelolaKos({ onNavigateBack }) {
             <span className="leading-tight">Pesanan</span>
           </button>
         </div>
+
+        {needsBank && (
+          <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 text-sm">
+            <p><b>Isi rekening pencairan</b> supaya dana pesanan QRIS bisa dicairkan admin ke kamu.</p>
+            <button onClick={onNavigateProfil} className="font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl px-4 py-2">Isi rekening</button>
+          </div>
+        )}
 
         {/* KONTEN BERDASARKAN TAB AKTIF */}
         <div className="animate-fadeIn">
