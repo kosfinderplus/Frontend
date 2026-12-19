@@ -261,6 +261,19 @@ function UserCard({ user, onApprove, onReject, onPreviewImage }) {
         </div>
       </div>
 
+      {/* Rekening pencairan: cocokkan nama dengan KTP */}
+      <div style={{ padding: '12px 18px', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
+        <p style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>Rekening Pencairan</p>
+        {user.bank_account_number ? (
+          <p style={{ color: '#111827', lineHeight: 1.5 }}>
+            <b>{user.bank_name}</b> · <span style={{ fontFamily: 'monospace' }}>{user.bank_account_number}</span><br />
+            <span style={{ color: '#6b7280' }}>a.n. {user.bank_account_name}</span>
+          </p>
+        ) : (
+          <p style={{ color: '#9ca3af' }}>Belum diisi</p>
+        )}
+      </div>
+
       {/* Action Buttons */}
       {isPending && (
         <div style={{ padding: '12px 18px', display: 'flex', gap: 8 }}>

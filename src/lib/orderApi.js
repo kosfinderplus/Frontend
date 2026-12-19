@@ -36,6 +36,9 @@ export const manageApi = {
   createVoucher: (body) => request('/admin/vouchers', { method: 'POST', body }).then((r) => r.data),
   toggleVoucher: (code, isActive) =>
     request(`/admin/vouchers/${id(code)}`, { method: 'PATCH', body: { is_active: isActive } }).then((r) => r.data),
+  payouts: () => request('/admin/payouts').then((r) => r.data),
+  payout: (ownerId, orderIds, payoutRef) =>
+    request('/admin/payouts', { method: 'POST', body: { owner_id: ownerId, order_ids: orderIds, payout_ref: payoutRef } }),
 };
 
 export const ORDER_STATUS = {

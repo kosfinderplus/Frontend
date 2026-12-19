@@ -34,6 +34,16 @@ function actionsFor(order, isAdmin) {
   return list;
 }
 
+/** Status penerusan dana QRIS ke pemilik. Bayar di tempat tidak lewat admin, jadi tidak ditampilkan. */
+function PayoutNote({ order }) {
+  const text = {
+    waiting:  ['Dana dicairkan ke pemilik setelah penyewa check-in.', 'text-gray-500'],
+    ready:    [`Dana ${formatRupiah(order.subtotal)} siap dicairkan admin ke rekening pemilik.`, 'text-blue-700'],
+    paid_out: [`Dana ${formatRupiah(order.subtotal)} dicairkan ${formatDateTime(order.payout_at)} · ${order.payout_ref}`, 'text-green-700'],
+  }[order.payout_status];
+  return text ? <p className={`text-xs font-semibold mt-2 ${text[1]}`}>{text[0]}</p> : null;
+}
+
 function OrderRow({ order, isAdmin, onChanged }) {
   const [pending, setPending] = useState(null); // aksi yang menunggu konfirmasi
   const [note, setNote] = useState('');
@@ -87,6 +97,7 @@ function OrderRow({ order, isAdmin, onChanged }) {
       )}
       {order.cancel_reason && <p className="text-xs text-gray-500 mt-2">Alasan: {order.cancel_reason}</p>}
       {order.refund_note && <p className="text-xs text-gray-500 mt-1">Catatan refund: {order.refund_note}</p>}
+      <PayoutNote order={order} />
       {order.status === 'confirmed' && !order.has_started && (
         <p className="text-xs text-gray-500 mt-2">Check-in bisa dilakukan mulai {formatDate(order.start_date)}.</p>
       )}
@@ -209,6 +220,8 @@ function ReportTab() {
     ['Pesanan dibayar', report.paid_orders, `${report.views} kunjungan halaman kos`],
     ['Konversi', `${report.conversion_rate.toLocaleString('id-ID')}%`, 'Pesanan dibayar ÷ kunjungan'],
     ['AOV', formatRupiah(report.aov), 'Rata-rata nilai per pesanan'],
+    ['Dana siap dicairkan', formatRupiah(report.payout_ready), 'QRIS, penyewa sudah check-in (semua waktu)'],
+    ['Dana sudah dicairkan', formatRupiah(report.payout_done), 'Sudah ditransfer admin (semua waktu)'],
   ];
 
   return (
@@ -221,7 +234,7 @@ function ReportTab() {
       {!report && !error && <p className="text-sm text-gray-500 text-center py-12">Memuat laporan…</p>}
       {report && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
             {cards.map(([label, value, hint]) => (
               <div key={label} className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm min-w-0">
                 <p className="text-xs text-gray-500">{label}</p>
@@ -252,6 +265,117 @@ function ReportTab() {
         </>
       )}
     </>
+  );
+}
+
+/** Satu pemilik: rekening, pesanan siap cair, dan form penanda transfer. */
+function PayoutCard({ group, onPaid }) {
+  const [ref, setRef] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const hasBank = !!group.bank_account_number;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      // Hanya pesanan yang tampil di kartu ini, supaya yang baru siap tidak ikut tertandai tanpa dicek
+      await manageApi.payout(group.owner_id, group.orders.map((o) => o.id), ref.trim());
+      onPaid();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm text-sm">
+      <div className="flex flex-wrap justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-extrabold text-gray-900">{group.owner_name}</p>
+          {hasBank ? (
+            <p className="text-gray-700">
+              <b>{group.bank_name}</b> · <span className="font-mono">{group.bank_account_number}</span> · a.n. {group.bank_account_name}
+            </p>
+          ) : (
+            <p className="text-red-600 font-semibold">Belum ada rekening. Minta pemilik mengisinya di Profil.</p>
+          )}
+          {group.bank_recently_changed && (
+            <p className="text-xs font-semibold text-amber-800 bg-amber-50 rounded-lg px-2 py-1 mt-1 w-fit">
+              Rekening diubah {formatDateTime(group.bank_updated_at)}. Pastikan ke pemiliknya sebelum transfer.
+            </p>
+          )}
+        </div>
+        <div className="sm:text-right">
+          <p className="text-xs text-gray-500">{group.orders.length} pesanan</p>
+          <p className="text-xl font-black text-gray-900">{formatRupiah(group.total)}</p>
+        </div>
+      </div>
+
+      <ul className="mt-3 divide-y divide-gray-100 border-t border-gray-100">
+        {group.orders.map((o) => (
+          <li key={o.id} className="flex justify-between gap-3 py-1.5">
+            <span className="min-w-0 truncate">
+              <span className="font-mono font-bold">{o.id}</span> · {o.kos_name}{o.room_type_name && ` · ${o.room_type_name}`} · {o.buyer_name}
+            </span>
+            <b className="shrink-0">{formatRupiah(o.subtotal)}</b>
+          </li>
+        ))}
+      </ul>
+
+      <form onSubmit={submit} className="flex flex-wrap gap-2 mt-3">
+        <label className="flex-1 min-w-48 flex flex-col gap-1 text-xs font-semibold text-gray-600">
+          <span>Nomor / catatan transfer<RequiredMark /></span>
+          <input value={ref} onChange={(e) => setRef(e.target.value)} required maxLength={100} disabled={!hasBank}
+            placeholder="Contoh: TRF 20261219 BCA" className={INPUT} />
+        </label>
+        <button disabled={!hasBank || busy || !ref.trim()}
+          className="self-end text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl px-4 py-2 disabled:opacity-50">
+          {busy ? 'Menyimpan…' : 'Tandai sudah dicairkan'}
+        </button>
+      </form>
+      {error && <p className="text-xs text-red-600 mt-2" role="alert">{error}</p>}
+    </article>
+  );
+}
+
+function PayoutTab() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(() => {
+    manageApi.payouts().then((d) => { setData(d); setError(null); }).catch((e) => setError(e.message));
+  }, []);
+  useEffect(load, [load]);
+
+  if (error) return <p className="text-sm text-red-600" role="alert">{error}</p>;
+  if (!data) return <p className="text-sm text-gray-500 text-center py-12">Memuat pencairan…</p>;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section>
+        <h2 className="font-extrabold text-gray-900 mb-1">Siap dicairkan</h2>
+        <p className="text-xs text-gray-500 mb-3">
+          Pesanan QRIS yang penyewanya sudah check-in. Transfer harga sewa (sebelum voucher) ke rekening pemilik, lalu tandai di sini.
+        </p>
+        {data.ready.length === 0 && <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-2xl p-6 text-center">Tidak ada dana yang perlu dicairkan.</p>}
+        <div className="flex flex-col gap-3">
+          {data.ready.map((g) => <PayoutCard key={g.owner_id} group={g} onPaid={load} />)}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="font-extrabold text-gray-900 mb-3">Riwayat pencairan</h2>
+        {data.history.length === 0 && <p className="text-sm text-gray-500">Belum ada pencairan.</p>}
+        {data.history.map((h) => (
+          <p key={`${h.payout_at}-${h.payout_ref}-${h.owner_name}`} className="flex flex-wrap justify-between gap-2 py-2 border-b border-gray-100 text-sm">
+            <span>{formatDateTime(h.payout_at)} · <b>{h.owner_name}</b> · {h.orders_count} pesanan · <span className="text-gray-500">{h.payout_ref}</span></span>
+            <b>{formatRupiah(h.total)}</b>
+          </p>
+        ))}
+      </section>
+    </div>
   );
 }
 
@@ -356,12 +480,12 @@ function VoucherTab() {
 /** Pesanan + laporan. Dipakai admin (semua kos + voucher) dan pemilik (kos sendiri). */
 export default function ManageOrders({ isAdmin = false }) {
   const [tab, setTab] = useState('orders');
-  const tabs = [['orders', 'Pesanan'], ['report', 'Laporan'], ...(isAdmin ? [['vouchers', 'Voucher']] : [])];
+  const tabs = [['orders', 'Pesanan'], ['report', 'Laporan'], ...(isAdmin ? [['payouts', 'Pencairan'], ['vouchers', 'Voucher']] : [])];
 
   return (
     <div>
       <h1 className="text-2xl font-extrabold text-gray-900 mb-4">Kelola Pesanan</h1>
-      <div className="flex gap-2 mb-5">
+      <div className="flex flex-wrap gap-2 mb-5">
         {tabs.map(([key, label]) => (
           <button
             key={key}
@@ -375,6 +499,7 @@ export default function ManageOrders({ isAdmin = false }) {
       </div>
       {tab === 'orders' && <OrdersTab isAdmin={isAdmin} />}
       {tab === 'report' && <ReportTab />}
+      {tab === 'payouts' && <PayoutTab />}
       {tab === 'vouchers' && <VoucherTab />}
     </div>
   );
