@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import RequiredMark from '../components/RequiredMark';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
@@ -31,7 +31,8 @@ const IC = {
 
 // ─── TOAST ───────────────────────────────────────────────────────────────────
 function Toast({ message, type, onClose }) {
-  useEffect(() => { const t = setTimeout(onClose, 3500); return () => clearTimeout(t); }, []);
+  // Pesan baru memulai hitungan 3,5 detik dari awal
+  useEffect(() => { const t = setTimeout(onClose, 3500); return () => clearTimeout(t); }, [onClose, message]);
   const bg = { success: '#16a34a', error: '#dc2626', info: '#2563eb' }[type] || '#2563eb';
   return (
     <div style={{
@@ -242,6 +243,7 @@ export default function Profil({ onNavigateBack }) {
 
   const [toast, setToast] = useState(null);
   const showToast = (message, type = 'success') => setToast({ message, type });
+  const closeToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
     const s = localStorage.getItem('user');
@@ -448,7 +450,7 @@ export default function Profil({ onNavigateBack }) {
         *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
       `}</style>
 
-      {toast && <Toast {...toast} onClose={() => setToast(null)} />}
+      {toast && <Toast {...toast} onClose={closeToast} />}
 
       <div style={{ minHeight:'100vh', background:'#f3f4f6', fontFamily:"'Inter', system-ui, sans-serif" }}>
 

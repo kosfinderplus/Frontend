@@ -593,7 +593,7 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
   const [replyError, setReplyError] = useState('');
   // ────────────────────────────────────────────────────────────────────────
 
-  const fetchAllReviews = async (kosList) => {
+  const fetchAllReviews = useCallback(async (kosList) => {
     if (!kosList || kosList.length === 0) { setReviewsLoading(false); return; }
     setReviewsLoading(true);
     const token = localStorage.getItem('token');
@@ -615,36 +615,36 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
     } finally {
       setReviewsLoading(false);
     }
-  };
+  }, []);
+
+  // Tab review: muat daftar kos dulu kalau belum ada; ulasannya dimuat efek di bawah begitu daftarnya terisi
+  const hasKosList = myKosList.length > 0;
+  useEffect(() => {
+    if (activeTab !== 'review' || hasKosList) return;
+    const loadKosList = async () => {
+      setReviewsLoading(true);
+      const token = localStorage.getItem('token');
+      try {
+        const res = await fetch(`${API_BASE}/my-kos`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        });
+        const data = await res.json();
+        if (data.success && data.data.length > 0) {
+          setMyKosList(data.data);
+        } else {
+          setReviewsLoading(false);
+        }
+      } catch (err) {
+        console.error(err);
+        setReviewsLoading(false);
+      }
+    };
+    loadKosList();
+  }, [activeTab, hasKosList]);
 
   useEffect(() => {
-    if (activeTab === 'review') {
-      if (myKosList.length > 0) {
-        fetchAllReviews(myKosList);
-      } else {
-        const loadThenFetch = async () => {
-          setReviewsLoading(true);
-          const token = localStorage.getItem('token');
-          try {
-            const res = await fetch(`${API_BASE}/my-kos`, {
-              headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-            });
-            const data = await res.json();
-            if (data.success && data.data.length > 0) {
-              setMyKosList(data.data);
-              await fetchAllReviews(data.data);
-            } else {
-              setReviewsLoading(false);
-            }
-          } catch (err) {
-            console.error(err);
-            setReviewsLoading(false);
-          }
-        };
-        loadThenFetch();
-      }
-    }
-  }, [activeTab]);
+    if (activeTab === 'review' && myKosList.length > 0) fetchAllReviews(myKosList);
+  }, [activeTab, myKosList, fetchAllReviews]);
 
   const handleSubmitReply = async (reviewid) => {
     if (!replyText.trim()) return;
@@ -705,7 +705,7 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
   const [recentActivity, setRecentActivity] = useState([]);
   // ────────────────────────────────────────────────────────────────────────
 
-  const fetchDashboard = async () => {
+  const fetchDashboard = useCallback(async () => {
     setDashboardLoading(true);
     const token = localStorage.getItem('token');
     try {
@@ -731,7 +731,7 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
       let activity = [];
 
       if (kosData.success && kosData.data.length > 0) {
-        if (myKosList.length === 0) setMyKosList(kosData.data);
+        setMyKosList((prev) => (prev.length === 0 ? kosData.data : prev));
 
         const reviewResults = await Promise.all(
           kosData.data.map(kos =>
@@ -787,13 +787,13 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
     } finally {
       setDashboardLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (activeTab === 'dashboard') {
       fetchDashboard();
     }
-  }, [activeTab]);
+  }, [activeTab, fetchDashboard]);
 
   return (
     <div className="min-h-screen bg-[#F8F9FA] font-sans antialiased text-gray-800">

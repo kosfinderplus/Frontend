@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 // ─── ICONS ───────────────────────────────────────────────────────────────────
 const Icon = ({ d, size = 20 }) => (
@@ -366,8 +368,6 @@ export default function DashboardAdmin({ onNavigate }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [processing, setProcessing]   = useState({});
 
-  const API_BASE = import.meta.env.VITE_API_BASE_URL;
-
   const showToast = (message, type = 'info') => setToast({ message, type });
 
   // ─── Fetch admin info ──
@@ -389,7 +389,7 @@ export default function DashboardAdmin({ onNavigate }) {
   }, []);
 
   // ─── Fetch users pending verifikasi ──
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/admin/verifications`, {
@@ -402,13 +402,13 @@ export default function DashboardAdmin({ onNavigate }) {
       const data = await res.json();
       setUsers(data.data || data);
     } catch (err) {
-      showToast('Gagal memuat data pengguna: ' + err.message, 'error');
+      setToast({ message: 'Gagal memuat data pengguna: ' + err.message, type: 'error' });
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { fetchUsers(); }, []);
+  useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
   // ─── Approve ──
   const handleApprove = async (user) => {
