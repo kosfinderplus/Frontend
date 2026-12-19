@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import RequiredMark from '../components/RequiredMark';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -69,11 +70,11 @@ function SectionHeader({ title, action }) {
 }
 
 // ─── FIELD ───────────────────────────────────────────────────────────────────
-function Field({ label, icon, value, onChange, type = 'text', placeholder, disabled, hint, rightEl }) {
+function Field({ label, icon, value, onChange, type = 'text', placeholder, disabled, hint, rightEl, required }) {
   const [focused, setFocused] = useState(false);
   return (
     <div style={{ marginBottom:16 }}>
-      <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#374151', marginBottom:5 }}>{label}</label>
+      <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#374151', marginBottom:5 }}>{label}{required && <RequiredMark />}</label>
       <div style={{
         display:'flex', alignItems:'center', gap:8,
         border:`1.5px solid ${focused ? '#2563eb' : '#d1d5db'}`,
@@ -127,7 +128,7 @@ function Avatar({ user, avatarUrl, onAvatarChange, isUploading }) {
 }
 
 // ─── DROP ZONE ───────────────────────────────────────────────────────────────
-function DropZone({ label, sublabel, file, onChange, icon }) {
+function DropZone({ label, sublabel, file, onChange, icon, required }) {
   const [hover, setHover] = useState(false);
   const ref = useRef();
   return (
@@ -142,7 +143,7 @@ function DropZone({ label, sublabel, file, onChange, icon }) {
       <div style={{ color: file ? '#16a34a' : hover ? '#2563eb' : '#9ca3af', marginBottom:6 }}>
         {file ? <Icon d={IC.check} size={28} /> : <Icon d={icon} size={28} />}
       </div>
-      <p style={{ fontWeight:700, fontSize:13, color: file ? '#15803d' : '#374151', margin:'0 0 3px' }}>{label}</p>
+      <p style={{ fontWeight:700, fontSize:13, color: file ? '#15803d' : '#374151', margin:'0 0 3px' }}>{label}{required && <RequiredMark />}</p>
       <p style={{ fontSize:11, color:'#6b7280', margin:0 }}>{file ? file.name : sublabel}</p>
     </div>
   );
@@ -468,10 +469,10 @@ export default function Profil({ onNavigateBack }) {
                       </button>
                     }
                   />
-                  <Field label="Nama Pengguna" icon={IC.user} value={editForm.user_name}
+                  <Field required label="Nama Pengguna" icon={IC.user} value={editForm.user_name}
                     onChange={e => setEditForm(f => ({ ...f, user_name: e.target.value }))}
                     placeholder="Nama lengkap" />
-                  <Field label="No. WhatsApp" icon={IC.phone} value={editForm.phone_whatsapp}
+                  <Field required label="No. WhatsApp" icon={IC.phone} value={editForm.phone_whatsapp}
                     onChange={e => setEditForm(f => ({ ...f, phone_whatsapp: e.target.value }))}
                     placeholder="08xx atau 62xx" hint="Format: 08xxxxxxxx atau 62xxxxxxxx" />
                   <Field label="Email" icon={IC.email} value={user.email} disabled hint="Email tidak dapat diubah" />
@@ -495,14 +496,14 @@ export default function Profil({ onNavigateBack }) {
                       </button>
                     }
                   />
-                  <Field label="Password Saat Ini" icon={IC.lock}
+                  <Field required label="Password Saat Ini" icon={IC.lock}
                     type={showPass.current ? 'text' : 'password'}
                     value={passForm.current_password}
                     onChange={e => setPassForm(f => ({ ...f, current_password: e.target.value }))}
                     placeholder="Masukkan password lama"
                     rightEl={<EyeBtn field="current" />}
                   />
-                  <Field label="Password Baru" icon={IC.lock}
+                  <Field required label="Password Baru" icon={IC.lock}
                     type={showPass.new ? 'text' : 'password'}
                     value={passForm.new_password}
                     onChange={e => setPassForm(f => ({ ...f, new_password: e.target.value }))}
@@ -510,7 +511,7 @@ export default function Profil({ onNavigateBack }) {
                     hint="Minimal 6 karakter"
                     rightEl={<EyeBtn field="new" />}
                   />
-                  <Field label="Konfirmasi Password Baru" icon={IC.lock}
+                  <Field required label="Konfirmasi Password Baru" icon={IC.lock}
                     type={showPass.confirm ? 'text' : 'password'}
                     value={passForm.confirm_password}
                     onChange={e => setPassForm(f => ({ ...f, confirm_password: e.target.value }))}
@@ -593,9 +594,9 @@ export default function Profil({ onNavigateBack }) {
                     </div>
 
                     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:14 }}>
-                      <DropZone label="Foto KTP Asli" sublabel="Klik untuk unggah" icon={IC.id} file={ktpFile}
+                      <DropZone required label="Foto KTP Asli" sublabel="Klik untuk unggah" icon={IC.id} file={ktpFile}
                         onChange={e => e.target.files[0] && setKtpFile(e.target.files[0])} />
-                      <DropZone label="Selfie + KTP" sublabel="Wajah & KTP terlihat" icon={IC.camera} file={selfieFile}
+                      <DropZone required label="Selfie + KTP" sublabel="Wajah & KTP terlihat" icon={IC.camera} file={selfieFile}
                         onChange={e => e.target.files[0] && setSelfieFile(e.target.files[0])} />
                     </div>
 

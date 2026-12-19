@@ -261,7 +261,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
                 </button>
               )}
 
-              <CartButton onClick={() => onNavigate('keranjang')} />
+              {userRole !== 'pemilik' && <CartButton onClick={() => onNavigate('keranjang')} />}
 
               <button
                 onClick={() => onNavigate('profil')}
@@ -657,8 +657,8 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
             )}
           </button>
 
-          {/* Tambah ke keranjang — disembunyikan untuk pemilik kos ini sendiri */}
-          {!isOwnKos && (
+          {/* Tambah ke keranjang — disembunyikan untuk akun pemilik (aturan sama dengan backend) */}
+          {!isOwnKos && userRole !== 'pemilik' && (
             <button
               onClick={() => (isLoggedIn ? setCartModalOpen(true) : onNavigate('login'))}
               disabled={isLoggedIn && !canBook}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RequiredMark from '../components/RequiredMark';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
 
 const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
@@ -238,7 +239,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
           {step === 1 && (
             <form onSubmit={handleStep1Submit} className="space-y-5">
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Email</label>
+                <label className="block text-sm font-semibold text-gray-900">Email<RequiredMark /></label>
                 <input
                   type="email"
                   value={email}
@@ -249,7 +250,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
                 />
               </div>
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Password</label>
+                <label className="block text-sm font-semibold text-gray-900">Password<RequiredMark /></label>
                 <input
                   type="password"
                   value={password}
@@ -259,7 +260,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
                 />
               </div>
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Konfirmasi Password</label>
+                <label className="block text-sm font-semibold text-gray-900">Konfirmasi Password<RequiredMark /></label>
                 <input
                   type="password"
                   value={confirmPassword}
@@ -291,7 +292,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
           {step === 2 && (
             <form onSubmit={handleStep2Submit} className="space-y-5">
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Kode OTP</label>
+                <label className="block text-sm font-semibold text-gray-900">Kode OTP<RequiredMark /></label>
                 <input
                   type="text"
                   value={otp}
@@ -345,7 +346,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
           {step === 3 && (
             <form onSubmit={handleStep3Submit} className="space-y-5">
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Nama Lengkap</label>
+                <label className="block text-sm font-semibold text-gray-900">Nama Lengkap<RequiredMark /></label>
                 <input
                   type="text"
                   value={userName}
@@ -356,7 +357,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
                 />
               </div>
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Nomor Telepon / WA</label>
+                <label className="block text-sm font-semibold text-gray-900">Nomor Telepon / WA<RequiredMark /></label>
                 <input
                   type="text"
                   value={nomorTelepon}

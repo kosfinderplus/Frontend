@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import RequiredMark from './RequiredMark';
 import QRCode from 'qrcode';
 import { formatRupiah } from '../lib/cartApi';
 import { formatDateTime } from '../lib/orderApi';
@@ -20,7 +21,7 @@ export default function QrisPayment({ order, busy, onClaim }) {
 
   const form = (
     <form onSubmit={(e) => { e.preventDefault(); onClaim(proof); }}>
-      <label htmlFor={`proof-${order.id}`} className="block text-sm font-bold text-gray-800 mb-1">Screenshot bukti bayar</label>
+      <label htmlFor={`proof-${order.id}`} className="block text-sm font-bold text-gray-800 mb-1">Screenshot bukti bayar<RequiredMark /></label>
       <p className="text-xs text-gray-500 mb-2">Pastikan nominal, tanggal, dan status berhasil terlihat. JPG, PNG, atau WebP, maksimal 5 MB.</p>
       <div className="flex flex-wrap gap-2">
         <input

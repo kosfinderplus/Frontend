@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import RequiredMark from './RequiredMark';
 import ImageLightbox from './ImageLightbox';
 import StarRating, { StarInput } from './StarRating';
 import { request } from '../lib/cartApi';
@@ -57,7 +58,9 @@ function ReviewForm({ kosId, review, onDone, onCancel }) {
   return (
     <form onSubmit={submit} className="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6">
       <h3 className="font-bold text-sm mb-3">{review ? 'Ubah ulasan' : 'Tulis ulasan kamu'}</h3>
+      <p className="text-xs font-semibold text-gray-600 mb-1">Rating<RequiredMark /></p>
       <StarInput value={rating} onChange={setRating} />
+      <p className="text-xs font-semibold text-gray-600 mt-3 mb-1">Isi ulasan<RequiredMark /></p>
       <textarea
         aria-label="Isi ulasan"
         value={comment}

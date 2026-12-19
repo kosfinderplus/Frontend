@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import RequiredMark from '../components/RequiredMark';
 import SiteHeader from '../components/SiteHeader';
 import Checkout from './Checkout';
 import {
@@ -144,7 +145,7 @@ function CartItemCard({ item, selected, onSelect, onSave, onApply, onRemove, onO
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold text-gray-500">Mulai sewa</span>
+            <span className="text-[11px] font-semibold text-gray-500">Mulai sewa<RequiredMark /></span>
             <input
               type="date"
               value={draftDate}
@@ -156,7 +157,7 @@ function CartItemCard({ item, selected, onSelect, onSave, onApply, onRemove, onO
             />
           </label>
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold text-gray-500">Durasi</span>
+            <span className="text-[11px] font-semibold text-gray-500">Durasi<RequiredMark /></span>
             <select
               value={item.duration_months}
               disabled={removing}

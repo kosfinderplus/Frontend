@@ -105,7 +105,9 @@ export default function SiteHeader({ active, onNavigate }) {
                   Kelola Kos
                 </button>
               )}
-              <CartButton active={active === 'keranjang'} onClick={() => onNavigate('keranjang')} />
+              {user.role !== 'pemilik' && (
+                <CartButton active={active === 'keranjang'} onClick={() => onNavigate('keranjang')} />
+              )}
               <button
                 onClick={() => onNavigate('profil')}
                 className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-blue-200"
@@ -170,7 +172,7 @@ export default function SiteHeader({ active, onNavigate }) {
                 <div key={section}>
                   <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 mb-2">{section}</p>
                   <div className="bg-white rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm">
-                    {items.map((item) => (
+                    {items.filter((item) => !(item.key === 'keranjang' && user?.role === 'pemilik')).map((item) => (
                       <button key={item.label} onClick={() => { setSettingOpen(false); onNavigate(item.key); }} className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left">
                         <div>
                           <p className="text-sm font-semibold text-gray-800">{item.label}</p>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import RequiredMark from '../../components/RequiredMark';
 import StatusBadge from '../../components/StatusBadge';
 import { formatDate, formatRupiah } from '../../lib/cartApi';
 import { formatDateTime, isVerifying, manageApi, ORDER_STATUS, paymentLabel } from '../../lib/orderApi';
@@ -308,15 +309,15 @@ function VoucherTab() {
     <div className="grid lg:grid-cols-[320px_1fr] gap-4 items-start">
       <form onSubmit={create} className="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm grid grid-cols-2 gap-3">
         <h3 className="col-span-2 font-extrabold">Buat voucher</h3>
-        {field('code', 'Kode', { required: true, maxLength: 20 })}
+        {field('code', <span>Kode<RequiredMark /></span>, { required: true, maxLength: 20 })}
         <label className="flex flex-col gap-1 text-xs font-semibold text-gray-600">
-          Tipe
+          <span>Tipe<RequiredMark /></span>
           <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className={INPUT}>
             <option value="percent">Persen</option>
             <option value="fixed">Nominal</option>
           </select>
         </label>
-        {field('value', isPercent ? 'Potongan (%)' : 'Potongan (Rp)', { ...number, required: true, max: isPercent ? 100 : undefined })}
+        {field('value', <span>{isPercent ? 'Potongan (%)' : 'Potongan (Rp)'}<RequiredMark /></span>, { ...number, required: true, max: isPercent ? 100 : undefined })}
         {isPercent && field('max_discount', 'Maks. potongan (Rp)', number)}
         {field('min_subtotal', 'Min. belanja (Rp)', { type: 'number', min: 0 })}
         {field('quota', 'Kuota', number)}

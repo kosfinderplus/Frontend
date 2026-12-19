@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import RequiredMark from '../../components/RequiredMark';
 
 const AdminUpload = () => {
   // Menyiapkan State Form (Biar inputan bisa diketik)
@@ -41,7 +42,7 @@ const AdminUpload = () => {
           
           {/* Nama Kos */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-slate-700">Nama Kos *</label>
+            <label className="text-sm font-bold text-slate-700">Nama Kos<RequiredMark /></label>
             <input 
               type="text"
               name="namaKos"
@@ -56,7 +57,7 @@ const AdminUpload = () => {
           {/* Harga & Tipe (Baris Sejajar) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-bold text-slate-700">Harga /bulan *</label>
+              <label className="text-sm font-bold text-slate-700">Harga /bulan<RequiredMark /></label>
               <input 
                 type="number"
                 name="harga"
@@ -68,7 +69,7 @@ const AdminUpload = () => {
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-bold text-slate-700">Tipe *</label>
+              <label className="text-sm font-bold text-slate-700">Tipe<RequiredMark /></label>
               <select 
                 name="tipe"
                 value={formData.tipe}
@@ -86,7 +87,7 @@ const AdminUpload = () => {
 
           {/* Alamat */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-slate-700">Alamat *</label>
+            <label className="text-sm font-bold text-slate-700">Alamat<RequiredMark /></label>
             <input 
               type="text"
               name="alamat"
@@ -100,7 +101,7 @@ const AdminUpload = () => {
 
           {/* Deskripsi */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-bold text-slate-700">Deskripsi *</label>
+            <label className="text-sm font-bold text-slate-700">Deskripsi<RequiredMark /></label>
             <textarea 
               name="deskripsi"
               value={formData.deskripsi}

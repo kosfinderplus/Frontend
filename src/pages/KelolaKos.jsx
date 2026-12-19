@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import RequiredMark from '../components/RequiredMark';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
 import ManageOrders from './Admin/ManageOrders';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -1172,11 +1173,11 @@ export default function KelolaKos({ onNavigateBack }) {
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="col-span-1 md:col-span-2">
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Nama Kos</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Nama Kos<RequiredMark /></label>
                       <input type="text" name="kos_name" value={formData.kos_name} onChange={handleInputChange} placeholder="Contoh: Kos Melati Putri Residence" required className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Tipe Kos</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Tipe Kos<RequiredMark /></label>
                       <select name="gender_type" value={formData.gender_type} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors appearance-none">
                         <option value="Campur">Campur (Pria & Wanita)</option>
                         <option value="Pria">Khusus Pria</option>
@@ -1184,20 +1185,20 @@ export default function KelolaKos({ onNavigateBack }) {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Harga Sewa per Bulan (Rp)</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Harga Sewa per Bulan (Rp)<RequiredMark /></label>
                       <input type="number" name="price" value={formData.price} onChange={handleInputChange} placeholder="Contoh: 1500000" required min="50000" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Total Unit</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Total Unit<RequiredMark /></label>
                       <input type="number" name="total_unit" value={formData.total_unit} onChange={handleInputChange} placeholder="Contoh: 10" required min="1" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Unit Tersedia</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Unit Tersedia<RequiredMark /></label>
                       <input type="number" name="available_unit" value={formData.available_unit} onChange={handleInputChange} placeholder="Contoh: 5" required min="0" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
                     </div>
                     <div className="col-span-1 md:col-span-2">
                       <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                        Nomor WhatsApp yang Bisa Dihubungi
+                        Nomor WhatsApp yang Bisa Dihubungi<RequiredMark />
                         <span className="ml-1.5 text-xs font-normal text-gray-400">(nomor penjaga atau nomor Anda sendiri)</span>
                       </label>
                       <div className="flex">
@@ -1228,11 +1229,11 @@ export default function KelolaKos({ onNavigateBack }) {
                   
                   <div className="grid grid-cols-1 gap-6 mb-6">
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Kota / Kabupaten</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Kota / Kabupaten<RequiredMark /></label>
                       <input type="text" name="city" value={formData.city} onChange={handleInputChange} placeholder="Contoh: Surabaya Timur" required className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Alamat Lengkap</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Alamat Lengkap<RequiredMark /></label>
                       <textarea name="address" value={formData.address} onChange={handleInputChange} placeholder="Tuliskan nama jalan, RT/RW, kelurahan, dan patokan terdekat..." required rows="2" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors resize-none"></textarea>
                     </div>
                   </div>
@@ -1292,7 +1293,7 @@ export default function KelolaKos({ onNavigateBack }) {
                 <div className="pt-6 border-t border-gray-100">
                   <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
                     <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm">4</span>
-                    Foto Properti
+                    Foto Properti<RequiredMark />
                   </h3>
 
                   {/* Grid preview foto */}

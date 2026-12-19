@@ -38,7 +38,7 @@ const PAGE_GUARDS = {
   'kelola-kos':       ['pemilik', 'admin'],
   'wishlist':         ['pencari', 'pemilik', 'admin'],
   'riwayat':          ['pencari', 'pemilik', 'admin'],
-  'keranjang':        ['pencari', 'pemilik', 'admin'],
+  'keranjang':        ['pencari', 'admin'], // pemilik tidak bisa memesan kos
   'pesanan':          ['pencari', 'pemilik', 'admin'],
   'profil':           ['pencari', 'pemilik', 'admin'],
 };

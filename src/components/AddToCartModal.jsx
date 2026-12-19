@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import RequiredMark from './RequiredMark';
 import {
   cartApi,
   formatRupiah,
@@ -89,7 +90,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-gray-600">Mulai sewa</span>
+                <span className="text-xs font-semibold text-gray-600">Mulai sewa<RequiredMark /></span>
                 <input
                   type="date"
                   required
@@ -101,7 +102,7 @@ export default function AddToCartModal({ kos, onClose, onGoToCart, onSessionExpi
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs font-semibold text-gray-600">Durasi</span>
+                <span className="text-xs font-semibold text-gray-600">Durasi<RequiredMark /></span>
                 <select
                   value={duration}
                   onChange={(e) => setDuration(Number(e.target.value))}

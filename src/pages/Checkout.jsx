@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import RequiredMark from '../components/RequiredMark';
 import { formatDate, formatRupiah } from '../lib/cartApi';
 import { orderApi } from '../lib/orderApi';
 
@@ -78,7 +79,7 @@ export default function Checkout({ item, onBack, onNavigate }) {
 
         <fieldset className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
           <legend className="sr-only">Metode pembayaran</legend>
-          <h2 className="font-extrabold text-gray-900 mb-3">Metode pembayaran</h2>
+          <h2 className="font-extrabold text-gray-900 mb-3">Metode pembayaran<RequiredMark /></h2>
           <div className="flex flex-col gap-3">
             {METHODS.map((m) => (
               <label key={m.key} className={`flex gap-3 border rounded-xl p-4 cursor-pointer ${method === m.key ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}>
