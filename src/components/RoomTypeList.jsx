@@ -23,7 +23,7 @@ export default function RoomTypeList({ roomTypes, canBook, onPick }) {
         const photos = room.images.map((img) => img.image_url);
         const full = room.available_unit < 1;
         return (
-          <div key={room.room_type_id} className="flex gap-3 bg-white border border-gray-200 rounded-2xl p-3 shadow-sm">
+          <div key={room.room_type_id} className={`flex gap-3 bg-white border border-gray-200 rounded-2xl p-3 shadow-sm ${room.is_active ? '' : 'opacity-60'}`}>
             <button
               type="button"
               onClick={() => photos.length && setGallery(photos)}
@@ -40,7 +40,13 @@ export default function RoomTypeList({ roomTypes, canBook, onPick }) {
             </button>
 
             <div className="flex-1 min-w-0 flex flex-col">
-              <h3 className="font-bold text-gray-900">{room.name}</h3>
+              <h3 className="font-bold text-gray-900">
+                {room.name}
+                {/* Hanya pemilik yang menerima tipe nonaktif dari API */}
+                {!room.is_active && (
+                  <span className="ml-2 align-middle text-[10px] font-bold uppercase bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full">Nonaktif</span>
+                )}
+              </h3>
               {room.facilities.length > 0 && (
                 <p className="text-xs text-gray-500 mt-0.5">{room.facilities.map((f) => f.facility_name).join(' · ')}</p>
               )}
