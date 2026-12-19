@@ -346,7 +346,7 @@ export default function Home({ onNavigate }) {
                     )}
                     <p className="text-[9px] sm:text-[10px] text-gray-500">
                       <span className="text-blue-600 font-extrabold text-xs sm:text-sm mr-0.5">
-                        Rp {Number(kos.price).toLocaleString('id-ID')}
+                        <span className="text-xs font-medium text-gray-500">mulai </span>Rp {Number(kos.price).toLocaleString('id-ID')}
                       </span>
                       /bln
                     </p>

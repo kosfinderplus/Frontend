@@ -451,7 +451,7 @@ export default function SearchPage({ initialParams, onNavigate, onNavigateBack }
                     </div>
                   )}
                   <p className="mt-1 text-[10px] text-gray-500">
-                    <span className="text-blue-600 font-extrabold text-sm mr-0.5">Rp {Number(kos.price).toLocaleString('id-ID')}</span>/bln
+                    <span className="text-gray-500 font-medium text-xs mr-1">mulai</span><span className="text-blue-600 font-extrabold text-sm mr-0.5">Rp {Number(kos.price).toLocaleString('id-ID')}</span>/bln
                   </p>
                 </div>
               </div>
