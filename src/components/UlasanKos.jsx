@@ -155,7 +155,9 @@ function ReviewItem({ review, isOwner, onChanged, onOpenPhotos }) {
           <div className="flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
             <StarRating value={review.rating} />
             <span>{formatDate(review.created_at)}{review.edited_at && ' · diedit'}</span>
-            {review.stay_months && <span>· Sewa {review.stay_months} bulan</span>}
+            {review.stay_months && (
+              <span>· {review.room_type_name ? `Menyewa: ${review.room_type_name} · ` : 'Sewa '}{review.stay_months} bulan</span>
+            )}
           </div>
         </div>
         {review.can_edit && <button onClick={() => setEditing(true)} className="text-xs text-blue-600 font-semibold hover:underline">Ubah</button>}
@@ -185,7 +187,7 @@ function ReviewItem({ review, isOwner, onChanged, onOpenPhotos }) {
 
 /** Ringkasan bintang, filter, daftar, dan form ulasan satu kos. */
 export default function UlasanKos({ kosId, canReview, isOwner, onSummary, onReviewed }) {
-  const [filter, setFilter] = useState({}); // {} | { rating } | { with_photos: 1 }
+  const [filter, setFilter] = useState({}); // {} | { rating } | { with_photos: 1 } | { room_type }
   const [sort, setSort] = useState('latest');
   const [result, setResult] = useState(null); // { data, summary, meta }
   const [error, setError] = useState(null);
@@ -212,6 +214,10 @@ export default function UlasanKos({ kosId, canReview, isOwner, onSummary, onRevi
     { label: `Semua (${summary.total})`, value: {} },
     { label: `Dengan foto (${summary.with_photos})`, value: { with_photos: 1 } },
     ...[5, 4, 3, 2, 1].map((n) => ({ label: `★ ${n} (${summary.stars[n]})`, value: { rating: n } })),
+    // Filter per tipe kamar hanya berguna kalau ulasannya berasal dari lebih dari satu tipe
+    ...((summary.room_types?.length ?? 0) > 1
+      ? summary.room_types.map((r) => ({ label: `${r.name} (${r.count})`, value: { room_type: r.room_type_id } }))
+      : []),
   ];
 
   return (
@@ -251,7 +257,8 @@ export default function UlasanKos({ kosId, canReview, isOwner, onSummary, onRevi
 
           <div className="flex flex-wrap items-center gap-2 mb-5">
             {chips.map((chip) => {
-              const active = chip.value.rating === filter.rating && chip.value.with_photos === filter.with_photos;
+              const active = chip.value.rating === filter.rating && chip.value.with_photos === filter.with_photos
+                && chip.value.room_type === filter.room_type;
               return (
                 <button
                   key={chip.label}
