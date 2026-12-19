@@ -19,7 +19,6 @@ export default function Home({ onNavigate }) {
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [facilities, setFacilities] = useState([]);
-  const [rules, setRules] = useState([]);
 
   // STATE AUTENTIKASI
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -28,7 +27,6 @@ export default function Home({ onNavigate }) {
   const [userAvatar, setUserAvatar] = useState(null);
 
   const [listFasilitas, setListFasilitas] = useState([]);
-  const [listPeraturan, setListPeraturan] = useState([]);
 
   const [kosList, setKosList] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -36,11 +34,10 @@ export default function Home({ onNavigate }) {
   const toggleDropdown = (name) => setOpenDropdown(openDropdown === name ? null : name);
   const toggleGender = (item) => setGenders(prev => prev.includes(item) ? prev.filter(g => g !== item) : [...prev, item]);
   const toggleFacility = (item) => setFacilities(prev => prev.includes(item) ? prev.filter(f => f !== item) : [...prev, item]);
-  const toggleRule = (item) => setRules(prev => prev.includes(item) ? prev.filter(r => r !== item) : [...prev, item]);
 
   // FUNGSI MEMICU PENCARIAN
   const handleSearch = () => {
-    onNavigate('search', { keyword, genders, minPrice, maxPrice, facilities, rules, isAvailable });
+    onNavigate('search', { keyword, genders, minPrice, maxPrice, facilities, isAvailable });
   };
 
   const scrollToSearch = (e) => {
@@ -88,17 +85,15 @@ export default function Home({ onNavigate }) {
       setUserAvatar(user.avatar_url || null);
     }
 
-    // 2. Fetch Data Kos, Fasilitas, dan Rules sekaligus
+    // 2. Fetch Data Kos dan Fasilitas sekaligus
     const headers = { 'Accept': 'application/json' };
     Promise.all([
       fetch(`${API_BASE}/kos`, { headers }).then(r => r.json()),
       fetch(`${API_BASE}/facilities`, { headers }).then(r => r.json()),
-      fetch(`${API_BASE}/rules`, { headers }).then(r => r.json()),
     ])
-      .then(([kosData, facData, ruleData]) => {
+      .then(([kosData, facData]) => {
         if (kosData.success)  setKosList(kosData.data);
         if (facData.success)  setListFasilitas(facData.data);
-        if (ruleData.success) setListPeraturan(ruleData.data);
       })
       .catch((error) => console.error('Gagal mengambil data:', error))
       .finally(() => setIsLoading(false));

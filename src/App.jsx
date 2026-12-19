@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import Home from './pages/Home';
 import SearchPage from './pages/SearchPage';
-import AdminDashboard from './pages/Admin/AdminDashboard';
 import UserWishlist from './pages/UserWishlist';
 import DetailKos from './pages/DetailKos'; 
 import LoginPencari from './pages/LoginPencari'; 
@@ -33,8 +32,6 @@ const isLoggedIn = () => {
 const PAGE_GUARDS = {
   'verifikasi-admin': ['admin'],
   'pesanan-admin':    ['admin'],
-  'dashboardAdmin':   ['pemilik', 'admin'],
-  'dashboard':        ['pemilik', 'admin'],
   'kelola-kos':       ['pemilik', 'admin'],
   'wishlist':         ['pencari', 'pemilik', 'admin'],
   'riwayat':          ['pencari', 'pemilik', 'admin'],
@@ -208,28 +205,10 @@ export default function App() {
           />
         );
 
-      // ✅ Route admin yang benar — render AdminDashboard
-      case 'dashboardAdmin':
-        return (
-          <AdminDashboard 
-            onNavigateBack={() => navigateTo('home')} 
-            onNavigateDetail={(id) => navigateTo(`detail-${id}`)} 
-          />
-        );
-
       case 'verifikasi-admin':
         return (
           <DashboardAdminVerifikasi onNavigate={(id) => navigateTo(id)} />
         );
-      // Legacy case 'dashboard' tetap dipertahankan untuk backward compat
-      case 'dashboard': 
-        return (
-          <AdminDashboard 
-            onNavigateBack={() => navigateTo('home')} 
-            onNavigateDetail={(id) => navigateTo(`detail-${id}`)} 
-          />
-        );
-      
       case 'kelola-kos': 
         return (
           <KelolaKos 

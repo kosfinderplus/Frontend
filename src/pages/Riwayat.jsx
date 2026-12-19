@@ -30,7 +30,9 @@ export default function Riwayat({ onNavigateDetail, onNavigate }) {
         setUserName(user.user_name.split(' ')[0]);
         setUserRole(user.role);
         setUserAvatar(user.avatar_url || null);
-      } catch {}
+      } catch {
+        // Data user di localStorage rusak: tampil sebagai tamu
+      }
     }
 
     if (!token) { setIsLoading(false); return; }
@@ -65,7 +67,9 @@ export default function Riwayat({ onNavigateDetail, onNavigate }) {
         method: 'POST',
         headers: { 'Accept': 'application/json', 'Authorization': `Bearer ${token}` },
       });
-    } catch {}
+    } catch {
+      // Server tidak terjangkau: sesi lokal tetap dibersihkan di bawah
+    }
     finally {
       localStorage.removeItem('token');
       localStorage.removeItem('user');

@@ -73,7 +73,6 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [showSearchPanel, setShowSearchPanel] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -91,19 +90,6 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const [rating, setRating] = useState({ average: 0, total: 0 }); // ringkasan dari UlasanKos
 
   const mapSectionRef = useRef(null);
-
-  const [openDropdown, setOpenDropdown] = useState(null);
-  const [isAvailable, setIsAvailable] = useState(false);
-  const [filterGenders, setFilterGenders] = useState([]);
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [filterFacilities, setFilterFacilities] = useState([]);
-
-  const listFasilitas = ['Wifi', 'AC', 'Kipas', 'Parkir Mobil', 'Kamar Mandi Dalam', 'Include Listrik', 'Dapur', 'Laundry'];
-
-  const toggleDropdown = (name) => setOpenDropdown(openDropdown === name ? null : name);
-  const toggleGender = (item) => setFilterGenders(prev => prev.includes(item) ? prev.filter(g => g !== item) : [...prev, item]);
-  const toggleFacility = (item) => setFilterFacilities(prev => prev.includes(item) ? prev.filter(f => f !== item) : [...prev, item]);
 
   const handleLogout = async () => {
     const token = localStorage.getItem('token');
@@ -127,12 +113,6 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
       window.location.reload();
     }
   };
-
-  useEffect(() => {
-    const handler = () => setOpenDropdown(null);
-    if (openDropdown) document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
-  }, [openDropdown]);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -324,74 +304,6 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
           </button>
         </nav>
       </header>
-
-      {/* === SEARCH PANEL === */}
-      {showSearchPanel && (
-        <div className="sticky top-[96px] z-40 bg-white border-b border-gray-200 shadow-lg px-4 py-5 md:px-8">
-          <div className="max-w-4xl mx-auto">
-            <div className="bg-gray-50 p-2 md:p-3 rounded-full flex items-center border border-gray-200 w-full mb-4 focus-within:ring-2 ring-blue-100 transition-all">
-              <img src={IconCari} alt="" className="ml-3 w-5 h-5 opacity-60" />
-              <input type="text" placeholder="Cari lokasi, kampus, nama kos..." className="w-full px-4 py-1.5 outline-none text-sm md:text-base bg-transparent text-gray-800" />
-              <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full font-bold transition-colors hidden md:block text-sm">Cari</button>
-            </div>
-            <div className="flex flex-wrap gap-2.5">
-              <div className="relative" onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => toggleDropdown('gender')} className={`px-4 py-1.5 rounded-full text-xs md:text-sm font-semibold border transition-colors ${filterGenders.length > 0 || openDropdown === 'gender' ? 'bg-blue-50 border-blue-400 text-blue-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
-                  {filterGenders.length > 0 ? `Tipe (${filterGenders.length}) ▾` : 'Tipe Kos ▾'}
-                </button>
-                {openDropdown === 'gender' && (
-                  <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-100 rounded-xl shadow-xl p-3 z-50">
-                    {['Pria', 'Wanita', 'Campur'].map(g => (
-                      <label key={g} className="flex items-center space-x-3 py-1.5 px-2 hover:bg-blue-50 rounded-lg cursor-pointer">
-                        <input type="checkbox" checked={filterGenders.includes(g)} onChange={() => toggleGender(g)} className="w-4 h-4 rounded text-blue-600 border-gray-300" />
-                        <span className="text-sm text-gray-700">{g}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="relative" onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => toggleDropdown('price')} className={`px-4 py-1.5 rounded-full text-xs md:text-sm font-semibold border transition-colors ${(minPrice || maxPrice) || openDropdown === 'price' ? 'bg-blue-50 border-blue-400 text-blue-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
-                  Harga ▾
-                </button>
-                {openDropdown === 'price' && (
-                  <div className="absolute top-full left-0 mt-2 w-64 bg-white border border-gray-100 rounded-xl shadow-xl p-4 z-50 flex flex-col gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-500 mb-1">Min (Rp)</label>
-                      <input type="number" placeholder="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-500 mb-1">Max (Rp)</label>
-                      <input type="number" placeholder="Contoh: 2000000" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500" />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="relative" onClick={(e) => e.stopPropagation()}>
-                <button onClick={() => toggleDropdown('facilities')} className={`px-4 py-1.5 rounded-full text-xs md:text-sm font-semibold border transition-colors ${filterFacilities.length > 0 || openDropdown === 'facilities' ? 'bg-blue-50 border-blue-400 text-blue-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
-                  {filterFacilities.length > 0 ? `Fasilitas (${filterFacilities.length}) ▾` : 'Fasilitas ▾'}
-                </button>
-                {openDropdown === 'facilities' && (
-                  <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-100 rounded-xl shadow-xl p-3 z-50 max-h-60 overflow-y-auto">
-                    {listFasilitas.map(f => (
-                      <label key={f} className="flex items-center space-x-3 py-1.5 px-2 hover:bg-blue-50 rounded-lg cursor-pointer">
-                        <input type="checkbox" checked={filterFacilities.includes(f)} onChange={() => toggleFacility(f)} className="w-4 h-4 rounded text-blue-600 border-gray-300" />
-                        <span className="text-sm text-gray-700">{f}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <button onClick={() => setIsAvailable(v => !v)} className={`px-4 py-1.5 rounded-full text-xs md:text-sm font-semibold border transition-colors shadow-sm ${isAvailable ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'}`}>
-                Tersedia
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* === GALERI FOTO === */}
       <div className="w-full max-w-5xl mx-auto bg-white mt-1">

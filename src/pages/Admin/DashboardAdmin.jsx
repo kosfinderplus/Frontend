@@ -381,7 +381,9 @@ export default function DashboardAdmin({ onNavigate }) {
           const data = await res.json();
           setAdminUser(data);
         }
-      } catch (_) {}
+      } catch {
+        // Nama admin di header hanya pelengkap; halaman tetap jalan tanpa itu
+      }
     };
     fetchAdmin();
   }, []);
@@ -466,7 +468,9 @@ export default function DashboardAdmin({ onNavigate }) {
           Accept: 'application/json',
         },
       });
-    } catch (_) {}
+    } catch {
+      // Server tidak terjangkau: sesi lokal tetap dibersihkan di bawah
+    }
     // Bersihkan seluruh sesi
     localStorage.removeItem('token');
     localStorage.removeItem('user');

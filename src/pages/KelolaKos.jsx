@@ -120,7 +120,7 @@ function LocationPickerMap({ latitude, longitude, onChange }) {
     if (!searchQuery.trim()) return;
     setIsSearching(true); setShowSuggestions(false);
     try { const r = await searchAddress(searchQuery); if (r.length > 0) handleSelectSuggestion(r[0]); }
-    catch { } finally { setIsSearching(false); }
+    catch { /* alamat tidak ditemukan / layanan peta gagal: pemilik bisa geser pin manual */ } finally { setIsSearching(false); }
   };
 
   const handleGps = () => {
