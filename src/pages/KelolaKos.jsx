@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import RequiredMark from '../components/RequiredMark';
+import RoomTypeEditor from '../components/RoomTypeEditor';
+import { request } from '../lib/cartApi';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
 import ManageOrders from './Admin/ManageOrders';
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from 'react-leaflet';
@@ -231,9 +233,6 @@ export default function KelolaKos({ onNavigateBack }) {
     gender_type: 'Campur',
     city: '',
     address: '',
-    price: '',
-    total_unit: '',     
-    available_unit: '', 
     description: '',
     whatsapp_contact: '',
     latitude: -7.282356,
@@ -243,6 +242,7 @@ export default function KelolaKos({ onNavigateBack }) {
   
   const [selectedFacilities, setSelectedFacilities] = useState([]);
   const [selectedRules, setSelectedRules] = useState([]);
+  const [roomTypes, setRoomTypes] = useState([]); // harga & stok sekarang per tipe kamar
   const [photos, setPhotos] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -277,6 +277,22 @@ export default function KelolaKos({ onNavigateBack }) {
     } finally {
       setIsLoadingKos(false);
     }
+  };
+
+  // Kos nonaktif hilang dari pencarian dan tidak bisa dipesan; pesanan & ulasan lama tetap
+  const handleToggleStatus = (kos) => {
+    const next = kos.status === 'nonaktif' ? 'aktif' : 'nonaktif';
+    const message = next === 'nonaktif'
+      ? `Nonaktifkan "${kos.kos_name}"? Kos tidak tampil di pencarian dan tidak bisa dipesan.`
+      : `Aktifkan kembali "${kos.kos_name}"?`;
+    showConfirm(message, async () => {
+      try {
+        await request(`/kos/${kos.kos_id}/status`, { method: 'PATCH', body: { status: next } });
+        fetchMyKos();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
   };
 
   const handleDeleteKos = (kosId) => {
@@ -319,10 +335,6 @@ export default function KelolaKos({ onNavigateBack }) {
       gender_type: kos.gender_type,
       city: kos.city,
       address: kos.address,
-      price: kos.price,
-      total_unit: kos.total_unit || '',       
-      available_unit: kos.available_unit ?? '',
-      available_unit_before: kos.available_unit, // backend memakai selisihnya, karena pesanan bisa masuk saat form terbuka
       description: kos.description ?? '',
       whatsapp_contact: kos.whatsapp_contact || '',
       latitude: parseFloat(kos.latitude) || null,
@@ -338,7 +350,7 @@ export default function KelolaKos({ onNavigateBack }) {
       const data = await res.json();
       if (data.success && data.data) {
         const full = data.data;
-        setFormData(f => ({ ...f, available_unit: full.available_unit, available_unit_before: full.available_unit }));
+        setRoomTypes(full.room_types || []);
         // Fasilitas: simpan facility_id (integer) sesuai yang dipakai checkbox
         const facs = (full.facilities || []).map(f => f.facility_id ?? f.id).filter(Boolean);
         const rules = (full.rules || []).map(r => r.rule_id ?? r.id).filter(Boolean);
@@ -373,12 +385,13 @@ export default function KelolaKos({ onNavigateBack }) {
     setIsEditing(false);
     setEditingId(null);
     setFormData({
-      kos_name: '', gender_type: 'Campur', city: '', address: '', price: '', total_unit: '', available_unit: '', description: '',
+      kos_name: '', gender_type: 'Campur', city: '', address: '', description: '',
       whatsapp_contact: '',
       latitude: -7.282356, longitude: 112.794925,
     });
     setSelectedFacilities([]);
     setSelectedRules([]);
+    setRoomTypes([]);
     // Revoke object URLs untuk foto baru agar tidak memory leak
     setPhotos(prev => { prev.filter(p => !p.isExisting).forEach(p => URL.revokeObjectURL(p.previewUrl)); return []; });
     setActiveTab('kos-saya');
@@ -478,10 +491,8 @@ export default function KelolaKos({ onNavigateBack }) {
       return;
     }
 
-    // Validasi harga tidak boleh 0 atau kosong
-    const priceVal = Number(formData.price);
-    if (!formData.price || priceVal < 50000) {
-      alert('Harga sewa tidak valid. Harga minimum adalah Rp 50.000.');
+    if (!isEditing && roomTypes.length === 0) {
+      alert('Tambahkan minimal satu tipe kamar.');
       return;
     }
 
@@ -500,9 +511,6 @@ export default function KelolaKos({ onNavigateBack }) {
     formDataObj.append('gender_type', formData.gender_type);
     formDataObj.append('city', formData.city);
     formDataObj.append('address', formData.address);
-    formDataObj.append('price', formData.price);
-    formDataObj.append('total_unit', formData.total_unit);         
-    formDataObj.append('available_unit', formData.available_unit);
     formDataObj.append('description', formData.description);
     formDataObj.append('latitude', formData.latitude ?? '');
     formDataObj.append('longitude', formData.longitude ?? '');
@@ -522,7 +530,12 @@ export default function KelolaKos({ onNavigateBack }) {
     // 🔥 TRIK LARAVEL: Jika sedang edit, sisipkan _method PUT
     if (isEditing) {
       formDataObj.append('_method', 'PUT');
-      formDataObj.append('available_unit_before', formData.available_unit_before);
+    } else {
+      // Tipe kamar kos baru ikut dikirim; saat edit, tipe kamar disimpan langsung oleh RoomTypeEditor
+      formDataObj.append('room_types', JSON.stringify(roomTypes.map(r => ({
+        name: r.name, price: r.price, total_unit: r.total_unit, available_unit: r.available_unit,
+        facilities: r.facilities.map(f => f.facility_id),
+      }))));
     }
 
     const token = localStorage.getItem('token');
@@ -1091,13 +1104,14 @@ export default function KelolaKos({ onNavigateBack }) {
                           {/* Judul & Badge */}
                           <div className="flex justify-between items-start mb-0.5">
                             <h2 className="text-lg font-extrabold text-gray-900 leading-tight truncate pr-4">{kos.kos_name}</h2>
-                            <span className="bg-blue-600 text-white px-3 py-1 text-[10px] font-bold rounded-full shrink-0 uppercase tracking-wider">
-                              {kos.status ? kos.status : 'AKTIF'}
+                            <span className={`${kos.status === 'nonaktif' ? 'bg-gray-400' : 'bg-blue-600'} text-white px-3 py-1 text-[10px] font-bold rounded-full shrink-0 uppercase tracking-wider`}>
+                              {kos.status || 'aktif'}
                             </span>
                           </div>
                           
                           {/* Harga */}
                           <p className="text-blue-600 font-extrabold text-[15px] mb-3">
+                            {kos.room_types_count > 1 && <span className="text-[11px] font-medium text-gray-500">mulai </span>}
                             Rp {Number(kos.price).toLocaleString('id-ID')}
                             <span className="text-[11px] font-medium text-gray-500 ml-0.5">/bulan</span>
                           </p>
@@ -1139,6 +1153,13 @@ export default function KelolaKos({ onNavigateBack }) {
                               Edit
                             </button>
                             
+                            <button
+                              onClick={() => handleToggleStatus(kos)}
+                              className="flex items-center gap-1.5 border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold py-1 px-3 rounded-lg text-[11px] transition"
+                            >
+                              {kos.status === 'nonaktif' ? 'Aktifkan' : 'Nonaktifkan'}
+                            </button>
+
                             <button 
                               onClick={() => handleDeleteKos(kos.kos_id)}
                               className="flex items-center gap-1.5 border border-red-200 hover:bg-red-50 text-red-500 font-bold py-1 px-3 rounded-lg text-[11px] transition"
@@ -1183,18 +1204,6 @@ export default function KelolaKos({ onNavigateBack }) {
                         <option value="Pria">Khusus Pria</option>
                         <option value="Wanita">Khusus Wanita</option>
                       </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Harga Sewa per Bulan (Rp)<RequiredMark /></label>
-                      <input type="number" name="price" value={formData.price} onChange={handleInputChange} placeholder="Contoh: 1500000" required min="50000" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Total Unit<RequiredMark /></label>
-                      <input type="number" name="total_unit" value={formData.total_unit} onChange={handleInputChange} placeholder="Contoh: 10" required min="1" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">Unit Tersedia<RequiredMark /></label>
-                      <input type="number" name="available_unit" value={formData.available_unit} onChange={handleInputChange} placeholder="Contoh: 5" required min="0" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors" />
                     </div>
                     <div className="col-span-1 md:col-span-2">
                       <label className="block text-sm font-semibold text-gray-700 mb-1.5">
@@ -1254,9 +1263,9 @@ export default function KelolaKos({ onNavigateBack }) {
                     Fasilitas & Deskripsi
                   </h3>
                   <div className="mb-6">
-                    <label className="block text-sm font-semibold text-gray-700 mb-3">Fasilitas yang Tersedia</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-3">Fasilitas Umum</label>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      {listFasilitas.map((fac) => (
+                      {listFasilitas.filter(fac => fac.category !== 'Kamar').map((fac) => (
                         <label key={fac.facility_id} className={`flex items-center gap-2 p-3 rounded-xl border cursor-pointer transition-colors ${selectedFacilities.includes(fac.facility_id) ? 'bg-blue-50 border-blue-400 text-blue-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                           <input type="checkbox" className="hidden" checked={selectedFacilities.includes(fac.facility_id)} onChange={() => handleFacilityToggle(fac.facility_id)} />
                           <div className={`w-4 h-4 rounded border flex items-center justify-center ${selectedFacilities.includes(fac.facility_id) ? 'bg-blue-600 border-blue-600' : 'border-gray-300'}`}>
@@ -1287,6 +1296,18 @@ export default function KelolaKos({ onNavigateBack }) {
                     <label className="block text-sm font-semibold text-gray-700 mb-1.5">Deskripsi Tambahan</label>
                     <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder="Ceritakan kelebihan kos Anda (misal: dekat kampus ITS, suasana tenang, bebas jam malam...)" required rows="4" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors resize-none"></textarea>
                   </div>
+                </div>
+
+                {/* Tipe Kamar */}
+                <div className="pt-6 border-t border-gray-100">
+                  <h3 className="text-lg font-bold text-gray-900 mb-1">Tipe Kamar<RequiredMark /></h3>
+                  <p className="text-sm text-gray-500 mb-4">Harga, jumlah kamar, fasilitas kamar, dan foto kamar diatur per tipe.</p>
+                  <RoomTypeEditor
+                    kosId={isEditing ? editingId : null}
+                    roomTypes={roomTypes}
+                    facilities={listFasilitas.filter(fac => fac.category === 'Kamar')}
+                    onChange={setRoomTypes}
+                  />
                 </div>
 
                 {/* 4. Upload Foto */}
