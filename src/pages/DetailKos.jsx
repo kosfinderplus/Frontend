@@ -705,6 +705,18 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
               const normalized = digits.startsWith('0')
                 ? '62' + digits.slice(1)
                 : digits;
+              // Catat lead untuk dashboard pemilik; tidak ditunggu supaya WhatsApp tetap langsung terbuka
+              if (!isOwnKos) {
+                fetch(`${API_BASE}/leads`, {
+                  method: 'POST',
+                  headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${localStorage.getItem('token')}`,
+                  },
+                  body: JSON.stringify({ kos_id: kosId }),
+                }).catch(() => {});
+              }
               window.open(`https://wa.me/${normalized}`, '_blank');
             }}
             disabled={isLoggedIn && !kos.whatsapp_contact}
