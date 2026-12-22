@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import RequiredMark from '../components/RequiredMark';
-import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
+import AuthLayout, { AuthError, Spinner, authInput, authLabel, authPrimaryBtn } from '../components/AuthLayout';
 
 const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
   const [step, setStep] = useState(1);
@@ -178,222 +177,104 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
   };
 
   const stepTitles = {
-    1: { title: 'Daftar Akun', subtitle: 'Mulai perjalanan mencari kos impianmu' },
-    2: { title: 'Verifikasi Email', subtitle: `Kode OTP dikirim ke ${email}` },
-    3: { title: 'Lengkapi Profil', subtitle: 'Satu langkah lagi untuk selesai' },
+    1: { title: 'Buat akun', subtitle: 'Gratis. Cukup pakai email dan password.' },
+    2: { title: 'Cek email kamu', subtitle: `Kami kirim 4 digit kode ke ${email}.` },
+    3: { title: 'Sedikit lagi', subtitle: 'Isi nama dan nomor WhatsApp kamu.' },
   };
 
+  const goBack = step === 1 ? onNavigateBack : () => { setErrorMessage(''); setStep(step - 1); };
+
   return (
-    <div className="min-h-screen bg-gray-50 font-sans antialiased">
-      <header className="flex items-center justify-between px-8 py-4 bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-        <div className="flex items-center gap-2 cursor-pointer" onClick={onNavigateBack}>
-          <img src={LogoKosfinder} alt="KosFinder+ Logo" className="h-8 md:h-10 w-auto" />
+    <AuthLayout
+      title={stepTitles[step].title}
+      subtitle={stepTitles[step].subtitle}
+      onBack={goBack}
+      onLogo={onNavigateBack}
+      top={
+        <div className="flex gap-1.5 mb-8" role="progressbar" aria-label="Tahap pendaftaran" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step}>
+          {[1, 2, 3].map((s) => (
+            <span key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${step >= s ? 'bg-blue-600' : 'bg-blue-100'}`} />
+          ))}
         </div>
-      </header>
+      }
+    >
+      <AuthError message={errorMessage} />
 
-      <main className="max-w-lg w-full mx-auto px-4 py-10 flex flex-col">
-        <button
-          onClick={step === 1 ? onNavigateBack : () => { setErrorMessage(''); setStep(step - 1); }}
-          className="flex items-center gap-2 text-slate-700 font-medium hover:text-blue-600 transition-colors mb-6 self-start"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-          </svg>
-          Kembali
-        </button>
-
-        <div className="bg-white border border-gray-200 rounded-3xl p-8 md:p-10 shadow-sm w-full transition-all duration-300">
-
-          {/* Step Indicator */}
-          <div className="flex items-center justify-center gap-2 mb-8">
-            {[1, 2, 3].map((s) => (
-              <React.Fragment key={s}>
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-colors
-                  ${step === s ? 'bg-blue-600 text-white' : step > s ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-400'}`}>
-                  {step > s ? (
-                    <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  ) : s}
-                </div>
-                {s < 3 && <div className={`h-0.5 w-10 transition-colors ${step > s ? 'bg-green-500' : 'bg-gray-200'}`} />}
-              </React.Fragment>
-            ))}
+      {step === 1 && (
+        <form onSubmit={handleStep1Submit} className="space-y-4">
+          <div>
+            <label htmlFor="reg-email" className={authLabel}>Email</label>
+            <input id="reg-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={authInput} placeholder="nama@email.com" required />
           </div>
-
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-extrabold text-gray-900 mb-2">{stepTitles[step].title}</h1>
-            <p className="text-gray-500 text-sm">{stepTitles[step].subtitle}</p>
+          <div>
+            <label htmlFor="reg-password" className={authLabel}>Password</label>
+            <input id="reg-password" type="password" autoComplete="new-password" aria-describedby="reg-password-hint" value={password} onChange={(e) => setPassword(e.target.value)} className={authInput} required />
+            <p id="reg-password-hint" className="mt-1.5 pl-1 text-xs text-gray-600">Minimal 6 karakter.</p>
           </div>
+          <div>
+            <label htmlFor="reg-password2" className={authLabel}>Ulangi password</label>
+            <input id="reg-password2" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={authInput} required />
+          </div>
+          <button type="submit" disabled={isLoading} className={`${authPrimaryBtn} mt-2`}>
+            {isLoading ? <><Spinner /> Mengirim kode...</> : 'Lanjutkan'}
+          </button>
+        </form>
+      )}
 
-          {errorMessage && (
-            <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg flex items-start gap-3">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
-              <p className="text-sm font-semibold text-red-700">{errorMessage}</p>
-            </div>
-          )}
+      {step === 2 && (
+        <form onSubmit={handleStep2Submit} className="space-y-4">
+          <div>
+            <label htmlFor="reg-otp" className={authLabel}>Kode verifikasi</label>
+            <input
+              id="reg-otp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              className={`${authInput} h-14 text-center text-2xl font-semibold tracking-[0.5em]`}
+              placeholder="····"
+              maxLength={4}
+              required
+            />
+          </div>
+          <button type="submit" disabled={isLoading} className={authPrimaryBtn}>
+            {isLoading ? <><Spinner /> Memeriksa kode...</> : 'Verifikasi'}
+          </button>
+          <p className="text-center text-sm text-gray-700">
+            Tidak menerima kode?{' '}
+            {resendCooldown > 0 ? (
+              <span className="text-gray-500">Kirim ulang dalam {resendCooldown} detik</span>
+            ) : (
+              <button type="button" onClick={handleResendOtp} disabled={isLoading} className="font-semibold text-blue-700 hover:underline cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Kirim ulang</button>
+            )}
+          </p>
+        </form>
+      )}
 
-          {/* STEP 1: Email & Password */}
-          {step === 1 && (
-            <form onSubmit={handleStep1Submit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Email<RequiredMark /></label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#E8E8E8] text-gray-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="contoh@email.com"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Password<RequiredMark /></label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-[#E8E8E8] text-gray-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Konfirmasi Password<RequiredMark /></label>
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-[#E8E8E8] text-gray-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`w-full text-white font-bold py-3.5 rounded-xl transition-colors mt-4 flex justify-center items-center gap-2
-                  ${isLoading ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
-              >
-                {isLoading ? (
-                  <>
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Mengirim OTP...
-                  </>
-                ) : 'Lanjutkan'}
-              </button>
-            </form>
-          )}
+      {step === 3 && (
+        <form onSubmit={handleStep3Submit} className="space-y-4">
+          <div>
+            <label htmlFor="reg-name" className={authLabel}>Nama lengkap</label>
+            <input id="reg-name" type="text" autoComplete="name" value={userName} onChange={(e) => setUserName(e.target.value)} className={authInput} placeholder="Nama kamu" required />
+          </div>
+          <div>
+            <label htmlFor="reg-phone" className={authLabel}>Nomor WhatsApp</label>
+            <input id="reg-phone" type="tel" inputMode="numeric" autoComplete="tel" value={nomorTelepon} onChange={(e) => setNomorTelepon(e.target.value.replace(/\D/g, ''))} className={authInput} placeholder="081234567890" required />
+          </div>
+          <button type="submit" disabled={isLoading} className={`${authPrimaryBtn} mt-2`}>
+            {isLoading ? <><Spinner /> Menyimpan...</> : 'Selesai'}
+          </button>
+        </form>
+      )}
 
-          {/* STEP 2: Verifikasi OTP */}
-          {step === 2 && (
-            <form onSubmit={handleStep2Submit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Kode OTP<RequiredMark /></label>
-                <input
-                  type="text"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  className="w-full bg-[#E8E8E8] text-gray-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500 text-center text-2xl font-bold tracking-widest"
-                  placeholder="----"
-                  maxLength={4}
-                  required
-                />
-                <p className="text-xs text-gray-400 text-center">Masukkan 4 digit kode yang dikirim ke email kamu</p>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`w-full text-white font-bold py-3.5 rounded-xl transition-colors flex justify-center items-center gap-2
-                  ${isLoading ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700'}`}
-              >
-                {isLoading ? (
-                  <>
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Memverifikasi...
-                  </>
-                ) : 'Verifikasi OTP'}
-              </button>
-
-              <div className="text-center">
-                <p className="text-sm text-gray-500">
-                  Tidak menerima kode?{' '}
-                  {resendCooldown > 0 ? (
-                    <span className="text-gray-400 font-semibold">Kirim ulang ({resendCooldown}s)</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleResendOtp}
-                      disabled={isLoading}
-                      className="text-blue-600 font-semibold hover:underline"
-                    >
-                      Kirim ulang
-                    </button>
-                  )}
-                </p>
-              </div>
-            </form>
-          )}
-
-          {/* STEP 3: Nama & Nomor WA */}
-          {step === 3 && (
-            <form onSubmit={handleStep3Submit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Nama Lengkap<RequiredMark /></label>
-                <input
-                  type="text"
-                  value={userName}
-                  onChange={(e) => setUserName(e.target.value)}
-                  className="w-full bg-[#E8E8E8] text-gray-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Masukkan Nama Anda"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-900">Nomor Telepon / WA<RequiredMark /></label>
-                <input
-                  type="text"
-                  value={nomorTelepon}
-                  onChange={(e) => setNomorTelepon(e.target.value.replace(/\D/g, ''))}
-                  className="w-full bg-[#E8E8E8] text-gray-800 rounded-xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="081234567890"
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={`w-full text-white font-bold py-3.5 rounded-xl transition-colors mt-4 flex justify-center items-center gap-2
-                  ${isLoading ? 'bg-green-400 cursor-not-allowed' : 'bg-green-600 hover:bg-green-700'}`}
-              >
-                {isLoading ? (
-                  <>
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    Menyimpan...
-                  </>
-                ) : 'Selesaikan Pendaftaran'}
-              </button>
-            </form>
-          )}
-
-          {step === 1 && (
-            <p className="text-center mt-6 text-gray-700">
-              Sudah punya akun? <button onClick={onNavigateToLogin} className="text-blue-600 font-semibold hover:underline italic">login disini</button>
-            </p>
-          )}
-        </div>
-      </main>
-    </div>
+      {step === 1 && (
+        <p className="mt-8 text-center text-gray-700">
+          Sudah punya akun?{' '}
+          <button type="button" onClick={onNavigateToLogin} className="font-semibold text-blue-700 hover:underline cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Masuk</button>
+        </p>
+      )}
+    </AuthLayout>
   );
 };
 

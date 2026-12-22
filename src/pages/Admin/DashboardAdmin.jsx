@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import LogoKosfinder from '../../assets/Logo-Kosfinder.svg';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
+const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2';
+
 // ─── ICONS ───────────────────────────────────────────────────────────────────
-const Icon = ({ d, size = 20 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const Icon = ({ d, className = 'w-5 h-5' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {Array.isArray(d) ? d.map((p, i) => <path key={i} d={p} />) : <path d={d} />}
   </svg>
 );
@@ -14,71 +17,49 @@ const IC = {
   logout:  ["M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4","M16 17l5-5-5-5","M21 12H9"],
   user:    ["M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2","M12 11a4 4 0 100-8 4 4 0 000 8z"],
   shield:  ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"],
-  clock:   ["M12 22a10 10 0 100-20 10 10 0 000 20z","M12 6v6l4 2"],
   eye:     ["M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z","M12 15a3 3 0 100-6 3 3 0 000 6z"],
   id:      ["M2 3h20v14H2z","M8 21h8","M12 17v4"],
   camera:  ["M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z","M12 17a4 4 0 100-8 4 4 0 000 8z"],
   search:  ["M11 19a8 8 0 100-16 8 8 0 000 16z","M21 21l-4.35-4.35"],
   refresh: ["M23 4v6h-6","M1 20v-6h6","M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"],
   phone:   "M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.02 1.18 2 2 0 012 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.11 7.94a16 16 0 006 6l1.21-1.21a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14.92z",
-  email:   ["M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z","M22 6l-10 7L2 6"],
   warning: ["M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z","M12 9v4","M12 17h.01"],
 };
 
 // ─── TOAST ───────────────────────────────────────────────────────────────────
 function Toast({ message, type, onClose }) {
   useEffect(() => { const t = setTimeout(onClose, 3500); return () => clearTimeout(t); }, [onClose]);
-  const bg = { success: '#16a34a', error: '#dc2626', info: '#2563eb', warning: '#d97706' }[type] || '#2563eb';
+  const tone = { success: 'bg-green-600', error: 'bg-red-600', info: 'bg-blue-600', warning: 'bg-amber-600' }[type] || 'bg-blue-600';
   return (
-    <div style={{
-      position: 'fixed', bottom: 28, left: '50%', transform: 'translateX(-50%)',
-      background: bg, color: '#fff', padding: '11px 20px', borderRadius: 10,
-      fontWeight: 600, fontSize: 14, boxShadow: '0 4px 24px rgba(0,0,0,0.18)',
-      zIndex: 9999, display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap',
-    }}>
-      <Icon d={type === 'error' ? IC.x : type === 'warning' ? IC.warning : IC.check} size={15} />
+    <div role="status" className={`fixed bottom-7 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white shadow-lg max-w-[calc(100vw-2rem)] ${tone}`}>
+      <Icon d={type === 'error' ? IC.x : type === 'warning' ? IC.warning : IC.check} className="w-4 h-4 shrink-0" />
       {message}
     </div>
   );
 }
 
 // ─── CONFIRM MODAL ───────────────────────────────────────────────────────────
-function ConfirmModal({ title, message, confirmLabel, confirmColor, onConfirm, onCancel }) {
+function ConfirmModal({ title, message, confirmLabel, danger, onConfirm, onCancel }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
   return (
-    <div style={{
-      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-    }}>
-      <div style={{
-        background: '#fff', borderRadius: 14, padding: '28px 28px 22px',
-        maxWidth: 380, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
-        animation: 'fadeIn 0.15s ease',
-      }}>
-        <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
-          <div style={{
-            width: 40, height: 40, borderRadius: 10, flexShrink: 0,
-            background: confirmColor === '#dc2626' ? '#fee2e2' : '#dcfce7',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: confirmColor,
-          }}>
-            <Icon d={confirmColor === '#dc2626' ? IC.x : IC.check} size={20} />
-          </div>
-          <div>
-            <p style={{ fontWeight: 700, fontSize: 15, color: '#111827', marginBottom: 4 }}>{title}</p>
-            <p style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.6 }}>{message}</p>
-          </div>
+    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-gray-900/45 p-5" onClick={onCancel}>
+      <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-[28px] bg-white p-7 shadow-xl">
+        <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full ${danger ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-700'}`}>
+          <Icon d={danger ? IC.x : IC.check} className="w-6 h-6" />
         </div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 18 }}>
-          <button onClick={onCancel} style={{
-            padding: '8px 16px', borderRadius: 8, border: '1.5px solid #d1d5db',
-            background: '#fff', color: '#374151', fontSize: 13, fontWeight: 600,
-            cursor: 'pointer', fontFamily: 'inherit',
-          }}>Batal</button>
-          <button onClick={onConfirm} style={{
-            padding: '8px 16px', borderRadius: 8, border: 'none',
-            background: confirmColor, color: '#fff', fontSize: 13, fontWeight: 600,
-            cursor: 'pointer', fontFamily: 'inherit',
-          }}>{confirmLabel}</button>
+        <h2 id="confirm-title" className="font-poppins text-lg font-semibold text-gray-900">{title}</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-gray-600">{message}</p>
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <button type="button" onClick={onCancel} className={`h-11 rounded-full border border-blue-100 bg-white text-sm font-semibold text-gray-800 hover:bg-blue-50 transition-colors cursor-pointer ${ring}`}>
+            Batal
+          </button>
+          <button type="button" onClick={onConfirm} className={`h-11 rounded-full text-sm font-semibold text-white transition-colors cursor-pointer ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-blue-600 hover:bg-blue-700'} ${ring}`}>
+            {confirmLabel}
+          </button>
         </div>
       </div>
     </div>
@@ -87,30 +68,26 @@ function ConfirmModal({ title, message, confirmLabel, confirmColor, onConfirm, o
 
 // ─── IMAGE PREVIEW MODAL ─────────────────────────────────────────────────────
 function ImageModal({ src, label, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   return (
-    <div onClick={onClose} style={{
-      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', zIndex: 1000,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
-    }}>
-      <div onClick={e => e.stopPropagation()} style={{
-        background: '#fff', borderRadius: 14, overflow: 'hidden',
-        maxWidth: 520, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
-      }}>
-        <div style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          padding: '14px 18px', borderBottom: '1px solid #e5e7eb',
-        }}>
-          <p style={{ fontWeight: 700, fontSize: 14, color: '#111827' }}>{label}</p>
-          <button onClick={onClose} style={{
-            background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: 4,
-          }}><Icon d={IC.x} size={18} /></button>
+    <div onClick={onClose} className="fixed inset-0 z-[1000] flex items-center justify-center bg-gray-900/75 p-5">
+      <div role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} className="w-full max-w-xl overflow-hidden rounded-[28px] bg-white shadow-xl">
+        <div className="flex items-center justify-between gap-3 px-6 py-4">
+          <p className="font-semibold text-gray-900 truncate">{label}</p>
+          <button type="button" onClick={onClose} aria-label="Tutup" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-500 hover:bg-blue-50 cursor-pointer ${ring}`}>
+            <Icon d={IC.x} className="w-5 h-5" />
+          </button>
         </div>
-        <div style={{ padding: 16, background: '#f9fafb', minHeight: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div className="flex min-h-[300px] items-center justify-center bg-blue-50 p-4">
           {src
-            ? <img src={src} alt={label} style={{ maxWidth: '100%', maxHeight: 460, borderRadius: 8, objectFit: 'contain' }} />
-            : <div style={{ textAlign: 'center', color: '#9ca3af' }}>
-                <Icon d={IC.eye} size={36} />
-                <p style={{ marginTop: 10, fontSize: 13 }}>Gambar tidak tersedia</p>
+            ? <img src={src} alt={label} className="max-h-[460px] max-w-full rounded-2xl object-contain" />
+            : <div className="text-center text-gray-400">
+                <Icon d={IC.eye} className="w-9 h-9 mx-auto" />
+                <p className="mt-2 text-sm">Gambar tidak tersedia</p>
               </div>
           }
         </div>
@@ -122,66 +99,44 @@ function ImageModal({ src, label, onClose }) {
 // ─── STATUS BADGE ─────────────────────────────────────────────────────────────
 function StatusBadge({ status }) {
   const map = {
-    pending:  { bg: '#fef9c3', color: '#854d0e', label: 'Menunggu Review' },
-    approved: { bg: '#dcfce7', color: '#15803d', label: 'Diverifikasi' },
-    rejected: { bg: '#fee2e2', color: '#991b1b', label: 'Ditolak' },
-    none:     { bg: '#f3f4f6', color: '#6b7280', label: 'Belum Mengajukan' },
+    pending:  { cls: 'bg-yellow-100 text-yellow-700', label: 'Menunggu review' },
+    approved: { cls: 'bg-green-100 text-green-700',   label: 'Diverifikasi' },
+    rejected: { cls: 'bg-red-100 text-red-700',       label: 'Ditolak' },
+    none:     { cls: 'bg-gray-100 text-gray-600',     label: 'Belum mengajukan' },
   };
   const s = map[status] || map.none;
-  return (
-    <span style={{
-      background: s.bg, color: s.color, fontSize: 11, fontWeight: 700,
-      padding: '3px 9px', borderRadius: 20, letterSpacing: '0.03em',
-      whiteSpace: 'nowrap',
-    }}>{s.label}</span>
-  );
+  return <span className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${s.cls}`}>{s.label}</span>;
 }
 
 // ─── IMAGE THUMB ─────────────────────────────────────────────────────────────
 function ImageThumb({ src, label, icon, onClick }) {
   const [loaded, setLoaded] = useState(false);
   return (
-    <button onClick={onClick} style={{
-      flex: 1, border: '1.5px solid #e5e7eb', borderRadius: 10, overflow: 'hidden',
-      background: '#f9fafb', cursor: src ? 'pointer' : 'default',
-      display: 'flex', flexDirection: 'column', transition: 'border-color 0.15s',
-      minWidth: 0,
-    }}
-      onMouseEnter={e => src && (e.currentTarget.style.borderColor = '#2563eb')}
-      onMouseLeave={e => (e.currentTarget.style.borderColor = '#e5e7eb')}
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!src}
+      className={`group flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-blue-100 bg-blue-50 text-left transition-colors enabled:hover:border-blue-600 enabled:cursor-pointer ${ring}`}
     >
-      <div style={{ height: 110, background: '#f3f4f6', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+      <div className="relative flex h-28 items-center justify-center overflow-hidden">
         {src ? (
           <>
-            {!loaded && <div style={{ color: '#d1d5db' }}><Icon d={icon} size={28} /></div>}
-            <img
-              src={src} alt={label}
-              onLoad={() => setLoaded(true)}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: loaded ? 'block' : 'none' }}
-            />
+            {!loaded && <Icon d={icon} className="w-7 h-7 text-blue-200" />}
+            <img src={src} alt={label} onLoad={() => setLoaded(true)} className={`h-full w-full object-cover ${loaded ? 'block' : 'hidden'}`} />
             {loaded && (
-              <div style={{
-                position: 'absolute', inset: 0, background: 'rgba(0,0,0,0)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'background 0.15s',
-              }}
-                onMouseEnter={e => (e.currentTarget.style.background = 'rgba(0,0,0,0.3)')}
-                onMouseLeave={e => (e.currentTarget.style.background = 'rgba(0,0,0,0)')}
-              >
-                <Icon d={IC.eye} size={22} />
+              <div className="absolute inset-0 flex items-center justify-center bg-gray-900/0 text-white opacity-0 transition group-hover:bg-gray-900/30 group-hover:opacity-100">
+                <Icon d={IC.eye} className="w-6 h-6" />
               </div>
             )}
           </>
         ) : (
-          <div style={{ textAlign: 'center', color: '#d1d5db' }}>
-            <Icon d={icon} size={28} />
-            <p style={{ fontSize: 10, marginTop: 4, color: '#9ca3af' }}>Tidak ada foto</p>
+          <div className="text-center text-blue-200">
+            <Icon d={icon} className="w-7 h-7 mx-auto" />
+            <p className="mt-1 text-xs text-gray-500">Tidak ada foto</p>
           </div>
         )}
       </div>
-      <div style={{ padding: '7px 10px', borderTop: '1px solid #e5e7eb' }}>
-        <p style={{ fontSize: 11, fontWeight: 600, color: '#374151', margin: 0 }}>{label}</p>
-      </div>
+      <p className="px-3 py-2 text-xs font-semibold text-gray-700">{label}</p>
     </button>
   );
 }
@@ -192,183 +147,113 @@ function UserCard({ user, onApprove, onReject, onPreviewImage }) {
   const isPending = user.verification_status === 'pending';
 
   return (
-    <div style={{
-      background: '#fff', borderRadius: 14, border: `1.5px solid ${isPending ? '#fde68a' : '#e5e7eb'}`,
-      boxShadow: '0 2px 8px rgba(0,0,0,0.05)', overflow: 'hidden',
-      transition: 'box-shadow 0.2s, transform 0.2s',
-    }}
-      onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 24px rgba(0,0,0,0.10)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
-      onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)'; e.currentTarget.style.transform = 'translateY(0)'; }}
-    >
+    <article className={`flex h-full flex-col rounded-[28px] bg-white p-5 border ${isPending ? 'border-yellow-400' : 'border-blue-100'}`}>
       {/* Header */}
-      <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid #f3f4f6' }}>
-        <div style={{
-          width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
-          background: user.avatar_url ? 'transparent' : 'linear-gradient(135deg, #1d4ed8, #3b82f6)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 15, fontWeight: 700, color: '#fff', overflow: 'hidden',
-          border: '2px solid #e5e7eb',
-        }}>
+      <div className="flex items-center gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 font-bold text-blue-700">
           {user.avatar_url
-            ? <img src={user.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ? <img src={user.avatar_url} alt="" className="h-full w-full object-cover" />
             : initials
           }
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontWeight: 700, fontSize: 14, color: '#111827', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {user.user_name}
-          </p>
-          <p style={{ fontSize: 12, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {user.email}
-          </p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-gray-900">{user.user_name}</p>
+          <p className="truncate text-sm text-gray-600">{user.email}</p>
         </div>
         <StatusBadge status={user.verification_status || 'none'} />
       </div>
 
       {/* Info */}
-      <div style={{ padding: '12px 18px', borderBottom: '1px solid #f3f4f6' }}>
-        <div style={{ display: 'flex', gap: 16, fontSize: 12, color: '#6b7280', flexWrap: 'wrap' }}>
-          {user.phone_whatsapp && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Icon d={IC.phone} size={12} /> {user.phone_whatsapp}
-            </span>
-          )}
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <Icon d={IC.user} size={12} /> {user.role || 'pencari'}
-          </span>
-          {user.user_id && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'monospace', fontSize: 11, color: '#9ca3af' }}>
-              ID: {user.user_id}
-            </span>
-          )}
-        </div>
+      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600">
+        {user.phone_whatsapp && (
+          <span className="flex items-center gap-1.5"><Icon d={IC.phone} className="w-3.5 h-3.5" /> {user.phone_whatsapp}</span>
+        )}
+        <span className="flex items-center gap-1.5 capitalize"><Icon d={IC.user} className="w-3.5 h-3.5" /> {user.role || 'pencari'}</span>
+        {user.user_id && <span className="text-xs text-gray-400 self-center">ID {user.user_id}</span>}
       </div>
 
       {/* Foto Dokumen */}
-      <div style={{ padding: '14px 18px', borderBottom: '1px solid #f3f4f6' }}>
-        <p style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>Dokumen Identitas</p>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <ImageThumb
-            src={user.ktp_image_url || null}
-            label="Foto KTP"
-            icon={IC.id}
-            onClick={() => user.ktp_image_url && onPreviewImage(user.ktp_image_url, 'Foto KTP – ' + user.user_name)}
-          />
-          <ImageThumb
-            src={user.selfie_image_url || null}
-            label="Selfie + KTP"
-            icon={IC.camera}
-            onClick={() => user.selfie_image_url && onPreviewImage(user.selfie_image_url, 'Selfie + KTP – ' + user.user_name)}
-          />
-        </div>
+      <p className="mt-5 mb-2 text-sm font-semibold text-gray-800">Dokumen identitas</p>
+      <div className="flex gap-2.5">
+        <ImageThumb
+          src={user.ktp_image_url || null}
+          label="Foto KTP"
+          icon={IC.id}
+          onClick={() => user.ktp_image_url && onPreviewImage(user.ktp_image_url, 'Foto KTP – ' + user.user_name)}
+        />
+        <ImageThumb
+          src={user.selfie_image_url || null}
+          label="Selfie + KTP"
+          icon={IC.camera}
+          onClick={() => user.selfie_image_url && onPreviewImage(user.selfie_image_url, 'Selfie + KTP – ' + user.user_name)}
+        />
       </div>
 
       {/* Rekening pencairan: cocokkan nama dengan KTP */}
-      <div style={{ padding: '12px 18px', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
-        <p style={{ fontSize: 11, fontWeight: 700, color: '#9ca3af', letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>Rekening Pencairan</p>
+      <div className="mt-4 rounded-2xl bg-blue-50 px-4 py-3 text-sm">
+        <p className="font-semibold text-gray-800">Rekening pencairan</p>
         {user.bank_account_number ? (
-          <p style={{ color: '#111827', lineHeight: 1.5 }}>
-            <b>{user.bank_name}</b> · <span style={{ fontFamily: 'monospace' }}>{user.bank_account_number}</span><br />
-            <span style={{ color: '#6b7280' }}>a.n. {user.bank_account_name}</span>
+          <p className="mt-1 leading-relaxed text-gray-900">
+            {user.bank_name} <span className="tabular-nums">{user.bank_account_number}</span><br />
+            <span className="text-gray-600">a.n. {user.bank_account_name}</span>
           </p>
         ) : (
-          <p style={{ color: '#9ca3af' }}>Belum diisi</p>
+          <p className="mt-1 text-gray-500">Belum diisi</p>
         )}
       </div>
 
       {/* Action Buttons */}
-      {isPending && (
-        <div style={{ padding: '12px 18px', display: 'flex', gap: 8 }}>
-          <button onClick={() => onReject(user)} style={{
-            flex: 1, padding: '9px 0', borderRadius: 8,
-            border: '1.5px solid #fca5a5', background: '#fff',
-            color: '#dc2626', fontWeight: 700, fontSize: 13,
-            cursor: 'pointer', fontFamily: 'inherit',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            transition: 'background 0.15s',
-          }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#fee2e2')}
-            onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
-          >
-            <Icon d={IC.x} size={14} /> Tolak
-          </button>
-          <button onClick={() => onApprove(user)} style={{
-            flex: 2, padding: '9px 0', borderRadius: 8,
-            border: 'none', background: '#2563eb',
-            color: '#fff', fontWeight: 700, fontSize: 13,
-            cursor: 'pointer', fontFamily: 'inherit',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-            transition: 'background 0.15s',
-          }}
-            onMouseEnter={e => (e.currentTarget.style.background = '#1d4ed8')}
-            onMouseLeave={e => (e.currentTarget.style.background = '#2563eb')}
-          >
-            <Icon d={IC.check} size={14} /> Verifikasi
-          </button>
-        </div>
-      )}
-
-      {!isPending && (
-        <div style={{ padding: '12px 18px' }}>
-          <p style={{ fontSize: 12, color: '#9ca3af', textAlign: 'center', fontStyle: 'italic' }}>
-            {user.verification_status === 'approved' ? 'Verifikasi telah disetujui.' : user.verification_status === 'rejected' ? 'Pengajuan telah ditolak.' : 'Belum ada pengajuan verifikasi.'}
+      <div className="mt-auto pt-5">
+        {isPending ? (
+          <div className="flex gap-2">
+            <button type="button" onClick={() => onReject(user)} className={`flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-white text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer ${ring}`}>
+              <Icon d={IC.x} className="w-4 h-4" /> Tolak
+            </button>
+            <button type="button" onClick={() => onApprove(user)} className={`flex h-11 flex-[2] items-center justify-center gap-1.5 rounded-full bg-blue-600 text-sm font-semibold text-white hover:bg-blue-700 transition-colors cursor-pointer ${ring}`}>
+              <Icon d={IC.check} className="w-4 h-4" /> Verifikasi
+            </button>
+          </div>
+        ) : (
+          <p className="text-center text-sm text-gray-500">
+            {user.verification_status === 'approved' ? 'Verifikasi sudah disetujui.' : user.verification_status === 'rejected' ? 'Pengajuan sudah ditolak.' : 'Belum ada pengajuan verifikasi.'}
           </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── STAT CARD ────────────────────────────────────────────────────────────────
-function StatCard({ label, value, icon, bg, color }) {
-  return (
-    <div style={{
-      background: '#fff', borderRadius: 12, border: '1px solid #e5e7eb',
-      padding: '18px 20px', display: 'flex', alignItems: 'center', gap: 14,
-      boxShadow: '0 1px 4px rgba(0,0,0,0.05)',
-    }}>
-      <div style={{
-        width: 44, height: 44, borderRadius: 11, background: bg,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color, flexShrink: 0,
-      }}>
-        <Icon d={icon} size={20} />
+        )}
       </div>
-      <div>
-        <p style={{ fontSize: 22, fontWeight: 800, color: '#111827', lineHeight: 1 }}>{value}</p>
-        <p style={{ fontSize: 12, color: '#6b7280', marginTop: 3 }}>{label}</p>
-      </div>
-    </div>
+    </article>
   );
 }
 
 // ─── EMPTY STATE ─────────────────────────────────────────────────────────────
 function EmptyState({ message }) {
   return (
-    <div style={{
-      gridColumn: '1 / -1', padding: '60px 24px', textAlign: 'center',
-      background: '#fff', borderRadius: 14, border: '1.5px dashed #e5e7eb',
-    }}>
-      <div style={{ color: '#d1d5db', marginBottom: 12 }}><Icon d={IC.shield} size={40} /></div>
-      <p style={{ fontWeight: 700, fontSize: 15, color: '#374151', marginBottom: 6 }}>Tidak Ada Data</p>
-      <p style={{ fontSize: 13, color: '#9ca3af' }}>{message}</p>
+    <div className="col-span-full flex flex-col items-center rounded-[28px] border border-dashed border-blue-200 bg-white px-6 py-16 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-blue-500">
+        <Icon d={IC.shield} className="w-7 h-7" />
+      </span>
+      <p className="mt-4 font-poppins font-semibold text-gray-900">Belum ada pengajuan</p>
+      <p className="mt-1 text-sm text-gray-600">{message}</p>
     </div>
   );
 }
 
-// ─── MAIN COMPONENT ──────────────────────────────────────────────────────────
-export default function DashboardAdmin({ onNavigate }) {
-  const [users, setUsers]             = useState([]);
-  const [adminUser, setAdminUser]     = useState(null);
-  const [loading, setLoading]         = useState(true);
-  const [toast, setToast]             = useState(null);
-  const [confirm, setConfirm]         = useState(null);   // { user, action }
-  const [preview, setPreview]         = useState(null);   // { src, label }
-  const [activeTab, setActiveTab]     = useState('pending');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [processing, setProcessing]   = useState({});
+// ─── ADMIN NAVBAR (dipakai juga di halaman pesanan admin) ─────────────────────
+const ADMIN_PAGES = [['verifikasi-admin', 'Verifikasi'], ['pesanan-admin', 'Pesanan']];
 
-  const showToast = (message, type = 'info') => setToast({ message, type });
+export function AdminNavbar({ current, onNavigate }) {
+  const [adminUser, setAdminUser]           = useState(null);
+  const [confirmLogout, setConfirmLogout]   = useState(false);
+  const [profileOpen, setProfileOpen]       = useState(false);
+  const profileRef = useRef(null);
+
+  // Menu profil: tutup saat klik di luar atau tekan Escape
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onDown = (e) => { if (!profileRef.current?.contains(e.target)) setProfileOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setProfileOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [profileOpen]);
 
   // ─── Fetch admin info ──
   useEffect(() => {
@@ -387,6 +272,119 @@ export default function DashboardAdmin({ onNavigate }) {
     };
     fetchAdmin();
   }, []);
+
+  // ─── Logout ──
+  const handleLogout = async () => {
+    try {
+      await fetch(`${API_BASE}/logout`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+          Accept: 'application/json',
+        },
+      });
+    } catch {
+      // Server tidak terjangkau: sesi lokal tetap dibersihkan di bawah
+    }
+    // Bersihkan seluruh sesi
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('currentPage');
+    setConfirmLogout(false);
+    // Navigasi ke home via App.jsx router (bukan hard redirect)
+    if (onNavigate) {
+      onNavigate('home');
+    } else {
+      window.location.href = '/';
+    }
+  };
+
+  return (
+    <>
+      {/* ─── NAVBAR ─── */}
+      <div className="sticky top-0 z-40 px-3 pt-3 md:px-5 md:pt-5">
+        <header className="flex items-center justify-between gap-3 sm:grid sm:grid-cols-[1fr_auto_1fr] rounded-full bg-white/95 px-4 py-2 shadow-md backdrop-blur-md md:px-6">
+          <div className="flex shrink-0 items-center gap-2 md:gap-3">
+            <img src={LogoKosfinder} alt="KosFinder+" className="h-8 w-auto md:h-9" />
+          </div>
+
+          <nav aria-label="Menu admin" className="hidden sm:flex items-center gap-1 rounded-full border border-blue-100 bg-blue-50 p-1 text-sm font-medium">
+            {ADMIN_PAGES.map(([page, label]) => page === current
+              ? <span key={page} aria-current="page" className="min-h-10 flex items-center rounded-full bg-white px-4 text-blue-800 shadow-sm">{label}</span>
+              : <button key={page} type="button" onClick={() => onNavigate(page)} className={`min-h-10 rounded-full px-4 text-gray-700 hover:bg-blue-100 hover:text-blue-800 transition-colors cursor-pointer ${ring}`}>{label}</button>
+            )}
+          </nav>
+
+          <div className="flex items-center gap-2 sm:justify-self-end">
+            {ADMIN_PAGES.filter(([page]) => page !== current).map(([page, label]) => (
+              <button key={page} type="button" onClick={() => onNavigate(page)} className={`sm:hidden min-h-10 rounded-full bg-blue-50 px-3 text-sm font-medium text-gray-800 cursor-pointer ${ring}`}>
+                {label}
+              </button>
+            ))}
+            <div ref={profileRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setProfileOpen(o => !o)}
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                aria-label="Menu profil"
+                className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-sm font-bold text-blue-700 border-2 transition-colors cursor-pointer ${profileOpen ? 'border-blue-600' : 'border-white hover:border-blue-200'} ${ring}`}
+              >
+                {adminUser?.avatar_url
+                  ? <img src={adminUser.avatar_url} alt="" className="h-full w-full object-cover" />
+                  : (adminUser?.user_name || 'A').slice(0, 2).toUpperCase()
+                }
+              </button>
+
+              {profileOpen && (
+                <div role="menu" className="absolute right-0 top-full mt-3 w-64 rounded-3xl border border-blue-100 bg-white p-2 shadow-xl">
+                  <div className="px-3 py-2.5">
+                    <p className="truncate font-semibold text-gray-900">{adminUser?.user_name || 'Admin'}</p>
+                    {adminUser?.email && <p className="truncate text-sm text-gray-600">{adminUser.email}</p>}
+                    <span className="mt-2 inline-block rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold text-yellow-700">Administrator</span>
+                  </div>
+                  <div className="my-1 h-px bg-blue-100" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setProfileOpen(false); setConfirmLogout(true); }}
+                    className={`flex min-h-11 w-full items-center gap-2 rounded-2xl px-3 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer ${ring}`}
+                  >
+                    <Icon d={IC.logout} className="w-4 h-4" /> Keluar
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+      </div>
+      {confirmLogout && (
+        <ConfirmModal
+          title="Keluar dari akun admin?"
+          message="Kamu perlu masuk lagi untuk membuka panel ini."
+          confirmLabel="Keluar"
+          danger
+          onConfirm={handleLogout}
+          onCancel={() => setConfirmLogout(false)}
+        />
+      )}
+    </>
+  );
+}
+
+// ─── MAIN COMPONENT ──────────────────────────────────────────────────────────
+export default function DashboardAdmin({ onNavigate }) {
+  const [users, setUsers]             = useState([]);
+  const [loading, setLoading]         = useState(true);
+  const [toast, setToast]             = useState(null);
+  const [confirm, setConfirm]         = useState(null);   // { user, action: 'approve' | 'reject' }
+  const [preview, setPreview]         = useState(null);   // { src, label }
+  const [activeTab, setActiveTab]     = useState('pending');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [processing, setProcessing]   = useState({});
+
+  const showToast = (message, type = 'info') => setToast({ message, type });
+
 
   // ─── Fetch users pending verifikasi ──
   const fetchUsers = useCallback(async () => {
@@ -458,32 +456,6 @@ export default function DashboardAdmin({ onNavigate }) {
     }
   };
 
-  // ─── Logout ──
-  const handleLogout = async () => {
-    try {
-      await fetch(`${API_BASE}/logout`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-          Accept: 'application/json',
-        },
-      });
-    } catch {
-      // Server tidak terjangkau: sesi lokal tetap dibersihkan di bawah
-    }
-    // Bersihkan seluruh sesi
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('currentPage');
-    setConfirm(null);
-    // Navigasi ke home via App.jsx router (bukan hard redirect)
-    if (onNavigate) {
-      onNavigate('home');
-    } else {
-      window.location.href = '/';
-    }
-  };
-
   // ─── Filter & Stats ──
   const pendingUsers  = users.filter(u => u.verification_status === 'pending');
   const approvedUsers = users.filter(u => u.verification_status === 'approved');
@@ -507,273 +479,124 @@ export default function DashboardAdmin({ onNavigate }) {
   });
 
   const tabs = [
-    { key: 'pending',  label: 'Menunggu Review', count: pendingUsers.length,  color: '#d97706' },
-    { key: 'approved', label: 'Diverifikasi',     count: approvedUsers.length, color: '#16a34a' },
-    { key: 'rejected', label: 'Ditolak',          count: rejectedUsers.length, color: '#dc2626' },
-    { key: 'all',      label: 'Semua',            count: users.length,         color: '#2563eb' },
+    { key: 'pending',  label: 'Menunggu review', count: pendingUsers.length },
+    { key: 'approved', label: 'Diverifikasi',    count: approvedUsers.length },
+    { key: 'rejected', label: 'Ditolak',         count: rejectedUsers.length },
+    { key: 'all',      label: 'Semua',           count: users.length },
   ];
 
   return (
-    <>
-      <style>{`
-        @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        @keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:.4; } }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-        .dashboard-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-          gap: 18px;
-        }
-        .stat-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 12px;
-          margin-bottom: 24px;
-        }
-        @media (max-width: 900px) {
-          .stat-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-        @media (max-width: 640px) {
-          .stat-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-      `}</style>
+    <div className="min-h-screen bg-blue-50 font-jakarta text-gray-900">
+      <AdminNavbar current="verifikasi-admin" onNavigate={onNavigate} />
 
-      <div style={{ minHeight: '100vh', background: '#f3f4f6' }}>
+      {/* ─── CONTENT ─── */}
+      <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-6 md:pt-12">
+        <h1 className="font-poppins text-3xl font-bold tracking-tight md:text-4xl">Verifikasi pengguna</h1>
+        <p className="mt-2 text-gray-700">Cek KTP dan selfie sebelum pengguna jadi pemilik kos.</p>
 
-        {/* ─── NAVBAR ─── */}
-        <style>{`
-          @media (max-width: 480px) { .admin-name-text { display: none !important; } }
-        `}</style>
-        <nav style={{
-          background: '#fff', borderBottom: '1px solid #e5e7eb',
-          padding: '0 16px', height: 60, minHeight: 60,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          position: 'sticky', top: 0, zIndex: 100,
-          boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            <div style={{
-              width: 32, height: 32, borderRadius: 8,
-              background: 'linear-gradient(135deg, #1d4ed8, #3b82f6)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff',
-            }}>
-              <Icon d={IC.shield} size={16} />
-            </div>
-            <div>
-              <p style={{ fontWeight: 800, fontSize: 15, color: '#111827', lineHeight: 1.1 }}>Admin Panel</p>
-              <p style={{ fontSize: 11, color: '#9ca3af' }}>Manajemen Verifikasi</p>
-            </div>
+        {/* Tabs + Search */}
+        <div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div role="tablist" aria-label="Status pengajuan" className="flex gap-1 overflow-x-auto rounded-full border border-blue-100 bg-white p-1">
+            {tabs.map(tab => {
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-medium transition-colors cursor-pointer ${ring} ${active ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-blue-50'}`}
+                >
+                  {tab.label}
+                  <span className={`min-w-6 rounded-full px-1.5 text-xs font-semibold tabular-nums ${active ? 'bg-yellow-400 text-gray-900' : 'bg-blue-50 text-gray-600'}`}>{tab.count}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-            {adminUser && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{
-                  width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
-                  background: adminUser.avatar_url ? 'transparent' : 'linear-gradient(135deg, #1d4ed8, #3b82f6)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 11, fontWeight: 700, color: '#fff', overflow: 'hidden', border: '2px solid #e5e7eb',
-                }}>
-                  {adminUser.avatar_url
-                    ? <img src={adminUser.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    : (adminUser.user_name || 'A').slice(0, 2).toUpperCase()
-                  }
+          <div className="flex gap-2">
+            <label className="flex h-12 flex-1 items-center gap-2 rounded-full border border-blue-100 bg-white px-4 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-600/20 lg:w-72 lg:flex-none">
+              <Icon d={IC.search} className="w-4 h-4 text-gray-500" />
+              <span className="sr-only">Cari pengguna</span>
+              <input
+                type="search" placeholder="Cari nama, email, atau ID"
+                value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                className="w-full bg-transparent text-sm text-gray-900 placeholder:text-gray-400 outline-none"
+              />
+            </label>
+            <button type="button" onClick={fetchUsers} aria-label="Muat ulang" title="Muat ulang" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-white text-gray-700 hover:bg-blue-100 transition-colors cursor-pointer ${ring}`}>
+              <Icon d={IC.refresh} className={`w-4 h-4 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {/* Grid */}
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {loading ? (
+            [1, 2, 3].map(i => (
+              <div key={i} className="rounded-[28px] border border-blue-100 bg-white p-5 animate-pulse motion-reduce:animate-none" aria-hidden="true">
+                <div className="flex gap-3">
+                  <div className="h-12 w-12 rounded-full bg-blue-50" />
+                  <div className="flex-1 space-y-2 pt-1">
+                    <div className="h-3.5 rounded-full bg-blue-50" />
+                    <div className="h-3 w-3/5 rounded-full bg-blue-50" />
+                  </div>
                 </div>
-                <div className="admin-name-text" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: '#111827', lineHeight: 1.2 }}>{adminUser.user_name}</span>
-                  <span style={{ fontSize: 11, color: '#9ca3af' }}>Administrator</span>
+                <div className="mt-6 flex gap-2.5">
+                  <div className="h-28 flex-1 rounded-2xl bg-blue-50" />
+                  <div className="h-28 flex-1 rounded-2xl bg-blue-50" />
                 </div>
               </div>
-            )}
-            <button onClick={() => onNavigate('pesanan-admin')} style={{
-              padding: '7px 13px', borderRadius: 8, border: 'none', background: '#2563eb',
-              color: '#fff', fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
-            }}>
-              Pesanan
-            </button>
-            <button onClick={() => setConfirm({ action: 'logout' })} style={{
-              display: 'flex', alignItems: 'center', gap: 6,
-              padding: '7px 13px', borderRadius: 8,
-              border: '1.5px solid #e5e7eb', background: '#fff',
-              color: '#dc2626', fontWeight: 600, fontSize: 13,
-              cursor: 'pointer', fontFamily: 'inherit', transition: 'background 0.15s',
-            }}
-              onMouseEnter={e => (e.currentTarget.style.background = '#fee2e2')}
-              onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
-            >
-              <Icon d={IC.logout} size={14} /> Logout
-            </button>
-          </div>
-        </nav>
-
-        {/* ─── CONTENT ─── */}
-        <div style={{ maxWidth: 1200, margin: '0 auto', padding: 'clamp(16px, 4vw, 28px) clamp(12px, 4vw, 24px)' }}>
-
-          {/* Page Title */}
-          <div style={{ marginBottom: 22 }}>
-            <h1 style={{ fontSize: 22, fontWeight: 800, color: '#111827' }}>Verifikasi Pengguna</h1>
-            <p style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>Tinjau dan setujui pengajuan verifikasi identitas pengguna.</p>
-          </div>
-
-          {/* Stat Cards */}
-          <div className="stat-grid">
-            <StatCard label="Menunggu Review" value={pendingUsers.length}  icon={IC.clock}  bg="#fef9c3" color="#d97706" />
-            <StatCard label="Diverifikasi"    value={approvedUsers.length} icon={IC.check}  bg="#dcfce7" color="#16a34a" />
-            <StatCard label="Ditolak"         value={rejectedUsers.length} icon={IC.x}      bg="#fee2e2" color="#dc2626" />
-            <StatCard label="Total Pengajuan" value={users.length}         icon={IC.user}   bg="#dbeafe" color="#2563eb" />
-          </div>
-
-          {/* Tabs + Search */}
-          <div style={{
-            display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap',
-            alignItems: 'center', justifyContent: 'space-between',
-          }}>
-            {/* Tabs */}
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {tabs.map(tab => (
-                <button key={tab.key} onClick={() => setActiveTab(tab.key)} style={{
-                  padding: '7px 14px', borderRadius: 8,
-                  border: activeTab === tab.key ? `1.5px solid ${tab.color}` : '1.5px solid #e5e7eb',
-                  background: activeTab === tab.key ? `${tab.color}15` : '#fff',
-                  color: activeTab === tab.key ? tab.color : '#6b7280',
-                  fontWeight: 600, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit',
-                  display: 'flex', alignItems: 'center', gap: 6, transition: 'all 0.15s',
-                }}>
-                  {tab.label}
-                  <span style={{
-                    background: activeTab === tab.key ? tab.color : '#e5e7eb',
-                    color: activeTab === tab.key ? '#fff' : '#6b7280',
-                    borderRadius: 10, fontSize: 11, fontWeight: 700,
-                    padding: '1px 7px', minWidth: 22, textAlign: 'center',
-                  }}>{tab.count}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Search + Refresh */}
-            <div style={{ display: 'flex', gap: 8 }}>
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                border: '1.5px solid #d1d5db', borderRadius: 8,
-                padding: '7px 12px', background: '#fff',
-              }}>
-                <span style={{ color: '#9ca3af' }}><Icon d={IC.search} size={14} /></span>
-                <input
-                  type="text" placeholder="Cari nama / email / ID..."
-                  value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
-                  style={{
-                    border: 'none', outline: 'none', fontSize: 13, color: '#111827',
-                    fontFamily: 'inherit', background: 'transparent', width: 190,
-                  }}
+            ))
+          ) : filteredUsers.length === 0 ? (
+            <EmptyState message={
+              searchQuery
+                ? 'Tidak ada hasil untuk pencarian itu.'
+                : activeTab === 'pending'
+                  ? 'Tidak ada pengajuan verifikasi yang menunggu review.'
+                  : 'Tidak ada data di kategori ini.'
+            } />
+          ) : (
+            filteredUsers.map(user => (
+              <div key={user.user_id} className={`transition-opacity ${processing[user.user_id] ? 'opacity-60 pointer-events-none' : ''}`}>
+                <UserCard
+                  user={user}
+                  onApprove={u => setConfirm({ user: u, action: 'approve' })}
+                  onReject={u => setConfirm({ user: u, action: 'reject' })}
+                  onPreviewImage={(src, label) => setPreview({ src, label })}
                 />
               </div>
-              <button onClick={fetchUsers} title="Refresh" style={{
-                width: 38, height: 38, borderRadius: 8, border: '1.5px solid #d1d5db',
-                background: '#fff', cursor: 'pointer', display: 'flex',
-                alignItems: 'center', justifyContent: 'center', color: '#6b7280',
-                transition: 'background 0.15s',
-              }}
-                onMouseEnter={e => (e.currentTarget.style.background = '#f3f4f6')}
-                onMouseLeave={e => (e.currentTarget.style.background = '#fff')}
-              >
-                <Icon d={IC.refresh} size={15} />
-              </button>
-            </div>
-          </div>
-
-          {/* Grid */}
-          {loading ? (
-            <div className="dashboard-grid">
-              {[1, 2, 3].map(i => (
-                <div key={i} style={{
-                  background: '#fff', borderRadius: 14, border: '1px solid #e5e7eb',
-                  padding: '20px', animation: 'pulse 1.4s ease-in-out infinite',
-                }}>
-                  <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
-                    <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#f3f4f6' }} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ height: 14, background: '#f3f4f6', borderRadius: 6, marginBottom: 8 }} />
-                      <div style={{ height: 11, background: '#f3f4f6', borderRadius: 6, width: '60%' }} />
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <div style={{ flex: 1, height: 110, background: '#f3f4f6', borderRadius: 10 }} />
-                    <div style={{ flex: 1, height: 110, background: '#f3f4f6', borderRadius: 10 }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="dashboard-grid">
-              {filteredUsers.length === 0
-                ? <EmptyState message={
-                    searchQuery
-                      ? 'Tidak ada hasil untuk pencarian tersebut.'
-                      : activeTab === 'pending'
-                        ? 'Tidak ada pengajuan verifikasi yang menunggu review.'
-                        : 'Tidak ada data di kategori ini.'
-                  } />
-                : filteredUsers.map(user => (
-                  <div key={user.user_id} style={{ animation: 'fadeIn 0.2s ease', opacity: processing[user.user_id] ? 0.6 : 1, transition: 'opacity 0.2s' }}>
-                    <UserCard
-                      user={user}
-                      onApprove={u => setConfirm({ user: u, action: 'approve' })}
-                      onReject={u => setConfirm({ user: u, action: 'reject' })}
-                      onPreviewImage={(src, label) => setPreview({ src, label })}
-                    />
-                  </div>
-                ))
-              }
-            </div>
+            ))
           )}
         </div>
-      </div>
+      </main>
 
       {/* ─── MODALS & OVERLAYS ─── */}
-
-      {/* Confirm Modal */}
       {confirm && (
-        confirm.action === 'logout'
-          ? <ConfirmModal
-              title="Konfirmasi Logout"
-              message="Anda akan keluar dari sesi admin. Lanjutkan?"
-              confirmLabel="Ya, Logout"
-              confirmColor="#dc2626"
-              onConfirm={handleLogout}
-              onCancel={() => setConfirm(null)}
-            />
-          : confirm.action === 'approve'
+        confirm.action === 'approve'
             ? <ConfirmModal
-                title="Verifikasi Pengguna"
+                title="Verifikasi pengguna"
                 message={`Setujui pengajuan dari ${confirm.user.user_name} dan ubah role menjadi Pemilik Kos?`}
-                confirmLabel="Ya, Verifikasi"
-                confirmColor="#2563eb"
+                confirmLabel="Verifikasi"
                 onConfirm={() => handleApprove(confirm.user)}
                 onCancel={() => setConfirm(null)}
               />
             : <ConfirmModal
-                title="Tolak Pengajuan"
-                message={`Tolak pengajuan verifikasi dari ${confirm.user.user_name}? Pengguna dapat mengajukan ulang.`}
-                confirmLabel="Ya, Tolak"
-                confirmColor="#dc2626"
+                title="Tolak pengajuan"
+                message={`Tolak pengajuan verifikasi dari ${confirm.user.user_name}? Pengguna bisa mengajukan ulang.`}
+                confirmLabel="Tolak"
+                danger
                 onConfirm={() => handleReject(confirm.user)}
                 onCancel={() => setConfirm(null)}
               />
       )}
 
-      {/* Image Preview Modal */}
       {preview && (
-        <ImageModal
-          src={preview.src}
-          label={preview.label}
-          onClose={() => setPreview(null)}
-        />
+        <ImageModal src={preview.src} label={preview.label} onClose={() => setPreview(null)} />
       )}
 
-      {/* Toast */}
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
-    </>
+    </div>
   );
 }

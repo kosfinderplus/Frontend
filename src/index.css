@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+@theme {
+  --font-jakarta: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-poppins: "Poppins", "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+}
+
+/* Palet KosFinder+: default Tailwind v4 + dua abu-abu tambahan */
+@theme {
+  --color-gray-150: #F5F5F5;
+  --color-gray-250: #E8E8E8;
+}

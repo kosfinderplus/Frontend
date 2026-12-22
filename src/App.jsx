@@ -11,7 +11,7 @@ import Riwayat from './pages/Riwayat';
 import Keranjang from './pages/Keranjang';
 import PesananSaya from './pages/PesananSaya';
 import ManageOrders from './pages/Admin/ManageOrders';
-import DashboardAdminVerifikasi from './pages/Admin/DashboardAdmin';
+import DashboardAdminVerifikasi, { AdminNavbar } from './pages/Admin/DashboardAdmin';
 
 // ─── Helper: ambil role user dari localStorage ────────────────────────────────
 const getUserRole = () => {
@@ -243,12 +243,12 @@ export default function App() {
 
       case 'pesanan-admin':
         return (
-          <main className="min-h-screen bg-[#F5F5F5] px-4 py-6">
-            <div className="max-w-6xl mx-auto">
-              <button onClick={() => navigateTo('verifikasi-admin')} className="text-sm font-bold text-gray-500 hover:text-blue-600 mb-4">← Verifikasi pengguna</button>
+          <div className="min-h-screen bg-blue-50 font-jakarta text-gray-900">
+            <AdminNavbar current="pesanan-admin" onNavigate={(id) => navigateTo(id)} />
+            <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 md:px-6 md:pt-12">
               <ManageOrders isAdmin />
-            </div>
-          </main>
+            </main>
+          </div>
         );
 
       case 'ubah-password':
