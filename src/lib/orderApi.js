@@ -37,8 +37,14 @@ export const manageApi = {
   toggleVoucher: (code, isActive) =>
     request(`/admin/vouchers/${id(code)}`, { method: 'PATCH', body: { is_active: isActive } }).then((r) => r.data),
   payouts: () => request('/admin/payouts').then((r) => r.data),
-  payout: (ownerId, orderIds, payoutRef) =>
-    request('/admin/payouts', { method: 'POST', body: { owner_id: ownerId, order_ids: orderIds, payout_ref: payoutRef } }),
+  payout: (ownerId, orderIds, payoutRef, proof) => {
+    const body = new FormData();
+    body.append('owner_id', ownerId);
+    orderIds.forEach((o) => body.append('order_ids[]', o));
+    body.append('payout_ref', payoutRef);
+    body.append('proof', proof);
+    return request('/admin/payouts', { method: 'POST', body });
+  },
 };
 
 export const ORDER_STATUS = {

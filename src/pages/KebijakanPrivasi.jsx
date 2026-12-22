@@ -11,7 +11,7 @@ const SECTIONS = [
   ['Data Pribadi yang Kami Proses', [
     'Jenis data bergantung pada fitur yang Anda gunakan:',
     ['Data akun: nama, email, nomor WhatsApp, password (disimpan dalam bentuk hash, bukan teks asli), foto profil jika Anda mengunggahnya, ID akun Google jika Anda masuk dengan Google, dan peran akun (pencari, pemilik, atau admin).',
-     'Data verifikasi pemilik kos: foto KTP, foto selfie, serta nama bank, nomor rekening, dan nama pemilik rekening untuk pencairan dana sewa.',
+     'Data verifikasi pemilik kos: foto KTP, foto selfie, serta nama bank, nomor rekening, dan nama pemilik rekening untuk pencairan dana sewa, beserta catatan dan screenshot bukti transfer pencairan yang diunggah admin (dapat dilihat pemilik kos yang bersangkutan).',
      'Data listing: nama kos, alamat, titik lokasi, foto, harga, fasilitas, peraturan, dan ketersediaan kamar.',
      'Data pemesanan: kos dan tipe kamar yang dipesan, durasi sewa, tanggal masuk, kode booking, status pesanan, dan bukti pembayaran QRIS yang Anda unggah.',
      'Konten pengguna: ulasan, rating, dan foto ulasan.',
@@ -50,7 +50,7 @@ const SECTIONS = [
     'Kami menggunakan penyedia layanan berikut untuk menjalankan platform:',
     ['Vercel: hosting website.',
      'Render: server aplikasi dan basis data PostgreSQL.',
-     'Cloudinary: penyimpanan foto kos, foto profil, foto ulasan, dokumen verifikasi pemilik, dan bukti pembayaran.',
+     'Cloudinary: penyimpanan foto kos, foto profil, foto ulasan, dokumen verifikasi pemilik, bukti pembayaran, dan bukti transfer pencairan.',
      'Brevo: pengiriman email kode verifikasi dan pertanyaan yang Anda kirim ke tim KosFinder+ dari Beranda (beserta nama dan email Anda).',
      'Google: masuk dan daftar dengan akun Google.',
      'OpenStreetMap: peta lokasi kos.'],

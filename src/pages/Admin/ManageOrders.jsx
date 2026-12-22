@@ -47,7 +47,15 @@ function PayoutNote({ order }) {
     ready:    [`Dana ${formatRupiah(order.subtotal)} siap dicairkan admin ke rekening pemilik.`, 'text-blue-700'],
     paid_out: [`Dana ${formatRupiah(order.subtotal)} dicairkan ${formatDateTime(order.payout_at)} · ${order.payout_ref}`, 'text-green-700'],
   }[order.payout_status];
-  return text ? <p className={`mt-3 text-sm font-semibold ${text[1]}`}>{text[0]}</p> : null;
+  if (!text) return null;
+  return (
+    <p className={`mt-3 text-sm font-semibold ${text[1]}`}>
+      {text[0]}
+      {order.payout_status === 'paid_out' && order.payout_proof && (
+        <> · <a href={order.payout_proof} target="_blank" rel="noreferrer" className="underline underline-offset-2">Lihat bukti transfer</a></>
+      )}
+    </p>
+  );
 }
 
 function OrderRow({ order, isAdmin, onChanged }) {
@@ -414,6 +422,7 @@ function ReportTab() {
 /** Satu pemilik: rekening, pesanan siap cair, dan form penanda transfer. */
 function PayoutCard({ group, onPaid }) {
   const [ref, setRef] = useState('');
+  const [proof, setProof] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const hasBank = !!group.bank_account_number;
@@ -424,7 +433,7 @@ function PayoutCard({ group, onPaid }) {
     setError(null);
     try {
       // Hanya pesanan yang tampil di kartu ini, supaya yang baru siap tidak ikut tertandai tanpa dicek
-      await manageApi.payout(group.owner_id, group.orders.map((o) => o.id), ref.trim());
+      await manageApi.payout(group.owner_id, group.orders.map((o) => o.id), ref.trim(), proof);
       onPaid();
     } catch (err) {
       setError(err.message);
@@ -473,7 +482,13 @@ function PayoutCard({ group, onPaid }) {
           <input value={ref} onChange={(e) => setRef(e.target.value)} required maxLength={100} disabled={!hasBank}
             placeholder="Contoh: TRF 20261219 BCA" className={INPUT} />
         </label>
-        <button disabled={!hasBank || busy || !ref.trim()}
+        <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-semibold text-gray-800">
+          <span>Screenshot bukti transfer<RequiredMark /></span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" required disabled={!hasBank}
+            onChange={(e) => setProof(e.target.files[0] ?? null)}
+            className="text-sm font-normal text-gray-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-blue-50 file:px-4 file:font-semibold file:text-blue-700 hover:file:bg-blue-100" />
+        </label>
+        <button disabled={!hasBank || busy || !ref.trim() || !proof}
           className={`${PRIMARY} h-12 self-end`}>
           {busy ? 'Menyimpan…' : 'Tandai sudah dicairkan'}
         </button>
@@ -514,7 +529,8 @@ function PayoutTab() {
         {data.history.length > 0 && <div className={`${CARD} py-2`}>
         {data.history.map((h) => (
           <p key={`${h.payout_at}-${h.payout_ref}-${h.owner_name}`} className="flex flex-wrap justify-between gap-2 border-b border-blue-50 py-3 text-sm last:border-0">
-            <span>{formatDateTime(h.payout_at)} · <b>{h.owner_name}</b> · {h.orders_count} pesanan · <span className="text-gray-500">{h.payout_ref}</span></span>
+            <span>{formatDateTime(h.payout_at)} · <b>{h.owner_name}</b> · {h.orders_count} pesanan · <span className="text-gray-500">{h.payout_ref}</span>
+              {h.payout_proof && <> · <a href={h.payout_proof} target="_blank" rel="noreferrer" className="underline underline-offset-2">Bukti</a></>}</span>
             <b className="tabular-nums">{formatRupiah(h.total)}</b>
           </p>
         ))}
