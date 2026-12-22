@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { showPopup } from '../lib/popup';
+import { PrivacyContent } from './KebijakanPrivasi';
 import AuthLayout, { AuthError, Spinner, authInput, authLabel, authPrimaryBtn } from '../components/AuthLayout';
 
 const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
@@ -14,6 +15,8 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
   const [nomorTelepon, setNomorTelepon] = useState('');
   const [otp, setOtp] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
+  const [agreed, setAgreed] = useState(false);
+  const [showPolicy, setShowPolicy] = useState(false);
 
   // Countdown timer untuk resend OTP
   React.useEffect(() => {
@@ -40,6 +43,10 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
     }
     if (password.length < 6) {
       setErrorMessage('Password minimal 6 karakter.');
+      return;
+    }
+    if (!agreed) {
+      setErrorMessage('Kamu perlu menyetujui Kebijakan Privasi untuk membuat akun.');
       return;
     }
 
@@ -216,6 +223,14 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
             <label htmlFor="reg-password2" className={authLabel}>Ulangi password</label>
             <input id="reg-password2" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={authInput} required />
           </div>
+          <label className="flex items-start gap-3 text-sm text-gray-700">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-blue-600 cursor-pointer" required />
+            <span>
+              Saya telah membaca dan menyetujui{' '}
+              <button type="button" onClick={() => setShowPolicy(true)} className="font-semibold text-blue-700 hover:underline cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Kebijakan Privasi</button>{' '}
+              KosFinder+.
+            </span>
+          </label>
           <button type="submit" disabled={isLoading} className={`${authPrimaryBtn} mt-2`}>
             {isLoading ? <><Spinner /> Mengirim kode...</> : 'Lanjutkan'}
           </button>
@@ -274,6 +289,18 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
           Sudah punya akun?{' '}
           <button type="button" onClick={onNavigateToLogin} className="font-semibold text-blue-700 hover:underline cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Masuk</button>
         </p>
+      )}
+      {showPolicy && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowPolicy(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="privacy-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h2 id="privacy-title" className="border-b px-6 py-4 text-xl font-bold text-gray-900">Kebijakan Privasi</h2>
+            <div className="overflow-y-auto px-6 py-4"><PrivacyContent /></div>
+            <div className="flex justify-end gap-3 border-t px-6 py-4">
+              <button type="button" onClick={() => setShowPolicy(false)} className="min-h-11 rounded-full px-5 text-sm font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer">Tutup</button>
+              <button type="button" autoFocus onClick={() => { setAgreed(true); setShowPolicy(false); }} className="min-h-11 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer">Saya setuju</button>
+            </div>
+          </div>
+        </div>
       )}
     </AuthLayout>
   );
