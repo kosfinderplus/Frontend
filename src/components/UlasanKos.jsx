@@ -221,8 +221,8 @@ export default function UlasanKos({ kosId, canReview, isOwner, onSummary, onRevi
   ];
 
   return (
-    <section className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm mb-10">
-      <h2 className="text-lg font-bold mb-4">Ulasan</h2>
+    <section className="bg-white rounded-3xl p-5 md:p-6 shadow-sm mb-6">
+      <h2 className="font-poppins text-xl font-bold mb-4">Ulasan</h2>
 
       {canReview && <ReviewForm kosId={kosId} onDone={() => { onReviewed(); load(); }} />}
 

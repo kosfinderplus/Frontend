@@ -17,8 +17,8 @@ function actionsFor(order, isAdmin) {
   const onsite = order.payment_method === 'onsite';
   const list = [];
   if (order.can_confirm_payment && isAdmin) {
-    list.push({ key: 'confirm_payment', label: 'Uang sudah masuk' });
-    if (isVerifying(order)) list.push({ key: 'reject_payment', label: 'Uang tidak ada', danger: true, required: true, note: 'Alasan untuk pembeli' });
+    list.push({ key: 'confirm_payment', label: 'Pembayaran berhasil' });
+    if (isVerifying(order)) list.push({ key: 'reject_payment', label: 'Pembayaran gagal', danger: true, required: true, note: 'Alasan untuk pembeli' });
   }
   if (order.status === (onsite ? 'pending' : 'paid')) list.push({ key: 'confirm', label: 'Konfirmasi' });
   if (order.status === 'confirmed' && order.has_started) {
@@ -172,13 +172,17 @@ function OrdersTab({ isAdmin }) {
   return (
     <>
       <form onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(query.trim()); }} className="mb-6 flex flex-wrap gap-2">
-        <select aria-label="Filter status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={`${INPUT} cursor-pointer`}>
+        <select aria-label="Filter status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={`${INPUT} select-pill cursor-pointer`}>
           <option value="">Semua status</option>
           {Object.entries(ORDER_STATUS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
         </select>
         <input aria-label="Cari pesanan" value={query} onChange={(e) => setQuery(e.target.value)} type="search" placeholder="Kode, kos, pembeli, atau nominal" className={`${INPUT} min-w-40 flex-1`} />
         <button className={`${PRIMARY} h-12`}>Cari</button>
-        <button type="button" onClick={load} className={`${SECONDARY} h-12`}>Muat ulang</button>
+        <button type="button" onClick={load} aria-label="Muat ulang" title="Muat ulang" className={`${SECONDARY} flex h-12 w-12 shrink-0 items-center justify-center px-0`}>
+          <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+          </svg>
+        </button>
       </form>
       {error && <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
       {!result && !error && <p className={EMPTY}>Memuat pesanan…</p>}
@@ -445,7 +449,7 @@ function VoucherTab() {
         {field('code', <span>Kode<RequiredMark /></span>, { required: true, maxLength: 20 })}
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-gray-800">
           <span>Tipe<RequiredMark /></span>
-          <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className={`${INPUT} cursor-pointer`}>
+          <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className={`${INPUT} select-pill cursor-pointer`}>
             <option value="percent">Persen</option>
             <option value="fixed">Nominal</option>
           </select>

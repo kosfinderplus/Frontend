@@ -6,6 +6,7 @@ import DetailKos from './pages/DetailKos';
 import LoginPencari from './pages/LoginPencari'; 
 import RegisterPencari from './pages/Register'; 
 import Profil from './pages/Profil';
+import Pengaturan from './pages/Pengaturan';
 import KelolaKos from './pages/KelolaKos';
 import Riwayat from './pages/Riwayat';
 import Keranjang from './pages/Keranjang';
@@ -38,14 +39,15 @@ const PAGE_GUARDS = {
   'keranjang':        ['pencari', 'admin'], // pemilik tidak bisa memesan kos
   'pesanan':          ['pencari', 'pemilik', 'admin'],
   'profil':           ['pencari', 'pemilik', 'admin'],
+  'pengaturan':       ['pencari', 'pemilik', 'admin'],
 };
 
 // ─── Halaman yang redirect ke login (bukan 403) saat belum login ─────────────
-const LOGIN_REQUIRED_PAGES = ['wishlist', 'riwayat', 'profil', 'keranjang', 'pesanan'];
+const LOGIN_REQUIRED_PAGES = ['wishlist', 'riwayat', 'profil', 'pengaturan', 'keranjang', 'pesanan'];
 
 // Halaman yang dibuka dengan namanya sendiri; id lain dianggap id kos (→ detail-<id>)
 const STATIC_PAGES = new Set([
-  'home', 'search', 'register', 'login', 'wishlist', 'riwayat', 'profil', 'kelola-kos',
+  'home', 'search', 'register', 'login', 'wishlist', 'riwayat', 'profil', 'pengaturan', 'kelola-kos',
   'keranjang', 'pesanan', 'ubah-password', 'bantuan', 'tentang', 'kebijakan', 'kredit',
 ]);
 
@@ -201,9 +203,13 @@ export default function App() {
       case 'profil':
         return (
           <Profil 
-            onNavigateBack={() => navigateTo('home')} 
+            onNavigateBack={() => navigateTo('pengaturan')} 
+            onNavigate={handleHomeNavigate}
           />
         );
+
+      case 'pengaturan':
+        return <Pengaturan onNavigate={handleHomeNavigate} />;
 
       case 'verifikasi-admin':
         return (

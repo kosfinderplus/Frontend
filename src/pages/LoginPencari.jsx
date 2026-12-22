@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { showPopup } from '../lib/popup';
 import AuthLayout, { AuthError, Spinner, authInput, authLabel, authPrimaryBtn } from '../components/AuthLayout';
 
 // Tambah prop baru: onLoginAsAdmin
@@ -50,7 +51,7 @@ const LoginPencari = ({ onNavigateBack, onNavigateToRegister, onLoginSuccess, on
         }
       } else {
         // Pencari & pemilik kos tetap seperti sebelumnya
-        alert(`Login Berhasil! Selamat datang kembali, ${data.user.user_name}.`);
+        showPopup('Login berhasil', `Selamat datang kembali, ${data.user.user_name}.`);
         if (onLoginSuccess) {
           onLoginSuccess();
         }
@@ -64,7 +65,7 @@ const LoginPencari = ({ onNavigateBack, onNavigateToRegister, onLoginSuccess, on
   };
 
   const handleGoogleLogin = () => {
-    alert('Mohon maaf, fitur Login dengan Google saat ini sedang dalam masa pengembangan. Silakan gunakan email dan password manual untuk sementara waktu ya! 🛠️');
+    showPopup('Segera hadir', 'Login dengan Google masih dalam pengembangan. Untuk sementara, masuk pakai email dan password dulu ya.', 'info');
   };
 
   return (

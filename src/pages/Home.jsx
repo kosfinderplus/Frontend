@@ -147,7 +147,6 @@ function StepPreview({ step }) {
 
 export default function Home({ onNavigate }) {
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [settingOpen, setSettingOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Menu HP: tutup dengan Escape
@@ -192,30 +191,6 @@ export default function Home({ onNavigate }) {
     onNavigate('search', { keyword, genders, minPrice, maxPrice, facilities, isAvailable });
   };
 
-  // FUNGSI LOGOUT
-  const handleLogout = async () => {
-    const token = localStorage.getItem('token');
-    
-    try {
-      if (token) {
-        await fetch(`${API_BASE}/logout`, {
-          method: 'POST',
-          headers: {
-            'Accept': 'application/json',
-            'Authorization': `Bearer ${token}` 
-          }
-        });
-      }
-    } catch (error) {
-      console.error("Gagal logout dari server:", error);
-    } finally {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      setIsLoggedIn(false);
-      setUserName('');
-      window.location.reload();
-    }
-  };
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 768px)');
@@ -295,7 +270,6 @@ export default function Home({ onNavigate }) {
   const navItems = [
     { label: 'Wishlist', onClick: () => onNavigate(isLoggedIn ? 'wishlist' : 'login') },
     { label: 'Riwayat', onClick: () => onNavigate(isLoggedIn ? 'riwayat' : 'login') },
-    { label: 'Setting', onClick: () => setSettingOpen(true) },
   ];
 
   return (
@@ -316,7 +290,7 @@ export default function Home({ onNavigate }) {
                     </button>
                   )}
                   <CartButton onClick={() => onNavigate('keranjang')} />
-                  <button onClick={() => onNavigate('profil')} aria-label="Profil" className={`w-11 h-11 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-white cursor-pointer ${ring}`}>
+                  <button onClick={() => onNavigate('pengaturan')} aria-label="Pengaturan akun" className={`w-11 h-11 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-white cursor-pointer ${ring}`}>
                     {userAvatar ? <img src={userAvatar} alt="" className="w-full h-full object-cover" /> : userName.charAt(0).toUpperCase()}
                   </button>
                 </>
@@ -708,154 +682,6 @@ export default function Home({ onNavigate }) {
         <p className="max-w-6xl mx-auto mt-8 pt-6 border-t border-white/10 text-xs text-white/60">© {new Date().getFullYear()} KosFinder+</p>
       </footer>
 
-      {/* SETTING SIDEBAR OVERLAY */}
-      {settingOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
-          <div 
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setSettingOpen(false)}
-          />
-          
-          <div className="relative w-full max-w-sm bg-gray-100 h-full overflow-y-auto shadow-2xl flex flex-col animate-slideInRight">
-            
-            <div className="bg-white px-5 pt-12 pb-4 flex items-center justify-between border-b border-gray-200">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center overflow-hidden border-2 border-blue-200">
-                  {isLoggedIn ? (
-                    userAvatar ? (
-                      <img src={userAvatar} alt={userName} className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-blue-600 font-bold text-xl">{userName.charAt(0).toUpperCase()}</span>
-                    )
-                  ) : (
-                    <svg className="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                  )}
-                </div>
-                <div>
-                  <p className="font-bold text-gray-900 text-base">{isLoggedIn ? userName : 'Tamu'}</p>
-                  <p className="text-gray-400 text-xs">{isLoggedIn ? 'Pengguna KosFinder' : 'Belum masuk'}</p>
-                </div>
-              </div>
-              <button onClick={() => setSettingOpen(false)} className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 transition">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-              </button>
-            </div>
-
-            <div className="flex-1 px-4 py-5 space-y-6">
-
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 mb-2">Profil</p>
-                <div className="bg-white rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm">
-                  <button
-                    onClick={() => { setSettingOpen(false); onNavigate('profil'); }}
-                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-gray-800">Ubah Profil</p>
-                      <p className="text-[11px] text-gray-400">Nama, foto, dan info pribadi</p>
-                    </div>
-                    <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 mb-2">Riwayat</p>
-                <div className="bg-white rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm">
-                  <button
-                    onClick={() => { setSettingOpen(false); onNavigate('pesanan'); }}
-                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"
-                  >
-                    <p className="text-sm font-semibold text-gray-800">Pesanan Saya</p>
-                    <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                  </button>
-                  <button
-                    onClick={() => { setSettingOpen(false); onNavigate('riwayat'); }}
-                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"
-                  >
-                    <p className="text-sm font-semibold text-gray-800">Riwayat Pencarian</p>
-                    <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 mb-2">Keamanan</p>
-                <div className="bg-white rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm">
-                  <button
-                    onClick={() => { setSettingOpen(false); onNavigate('profil'); }}
-                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"
-                  >
-                    <p className="text-sm font-semibold text-gray-800">Ubah Password</p>
-                    <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 mb-2">Bantuan</p>
-                <div className="bg-white rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm">
-                  <button
-                    onClick={() => { setSettingOpen(false); onNavigate('bantuan'); }}
-                    className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"
-                  >
-                    <p className="text-sm font-semibold text-gray-800">Tanya KosFinder+</p>
-                    <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest px-1 mb-2">Lainnya</p>
-                <div className="bg-white rounded-2xl overflow-hidden divide-y divide-gray-100 shadow-sm">
-                  {[
-                    { label: 'Tentang Kami', key: 'tentang' },
-                    { label: 'Kebijakan Privasi', key: 'kebijakan' },
-                    { label: 'Kredit & Atribut', key: 'kredit' },
-                  ].map(item => (
-                    <button
-                      key={item.key}
-                      onClick={() => { setSettingOpen(false); onNavigate(item.key); }}
-                      className="w-full flex items-center justify-between px-4 py-3.5 hover:bg-gray-50 transition text-left"
-                    >
-                      <p className="text-sm font-semibold text-gray-800">{item.label}</p>
-                      <svg className="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/>
-                      </svg>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="px-4 pb-8 pt-2">
-              <button
-                onClick={() => { setSettingOpen(false); handleLogout(); }}
-                className="w-full flex items-center justify-center gap-2 border border-red-200 text-red-500 hover:bg-red-50 transition py-3 rounded-2xl font-semibold text-sm"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
-                </svg>
-                Keluar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       <style>{`
         @keyframes stepIn {

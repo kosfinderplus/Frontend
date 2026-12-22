@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import RequiredMark from '../components/RequiredMark';
+import SiteHeader from '../components/SiteHeader';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -216,7 +217,7 @@ function Btn({ onClick, disabled, loading, children, variant = 'primary', style:
 }
 
 // ─── MAIN ────────────────────────────────────────────────────────────────────
-export default function Profil({ onNavigateBack }) {
+export default function Profil({ onNavigateBack, onNavigate }) {
   const [user, setUser]           = useState(null);
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [isAvatarUploading, setIsAvatarUploading] = useState(false);
@@ -452,25 +453,16 @@ export default function Profil({ onNavigateBack }) {
 
       {toast && <Toast {...toast} onClose={closeToast} />}
 
-      <div style={{ minHeight:'100vh', background:'#f3f4f6', fontFamily:"'Inter', system-ui, sans-serif" }}>
+      <div style={{ minHeight:'100vh', background:'#eff6ff', fontFamily:"'Plus Jakarta Sans', system-ui, sans-serif" }}>
 
-        {/* ── HEADER ── */}
-        <header style={{
-          display:'flex', alignItems:'center', padding:'0 24px', height:56,
-          background:'#fff', borderBottom:'1px solid #e5e7eb',
-          position:'sticky', top:0, zIndex:100
-        }}>
-          <button onClick={onNavigateBack} style={{
-            display:'flex', alignItems:'center', gap:6, color:'#374151',
-            background:'none', border:'none', cursor:'pointer', fontWeight:500,
-            fontSize:14, padding:'6px 10px', borderRadius:6, fontFamily:'inherit'
-          }}>
-            <Icon d={IC.back} size={17} /> Kembali
+        <SiteHeader active="pengaturan" onNavigate={onNavigate} />
+
+        <div style={{ maxWidth:960, margin:'0 auto', padding:'24px 20px 0' }}>
+          <button onClick={onNavigateBack} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-700 cursor-pointer">
+            <Icon d={IC.back} size={16} /> Pengaturan
           </button>
-          <h1 style={{ position:'absolute', left:'50%', transform:'translateX(-50%)', fontSize:15, fontWeight:700, color:'#111827' }}>
-            Profil Saya
-          </h1>
-        </header>
+          <h1 className="font-poppins text-3xl md:text-4xl font-bold tracking-tight text-gray-900 mt-2">Profil Saya</h1>
+        </div>
 
         {/* ── BODY ── */}
         <div style={{ maxWidth:960, margin:'0 auto', padding:'28px 20px 60px' }}>

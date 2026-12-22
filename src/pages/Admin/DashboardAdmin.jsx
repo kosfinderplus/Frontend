@@ -479,10 +479,10 @@ export default function DashboardAdmin({ onNavigate }) {
   });
 
   const tabs = [
+    { key: 'all',      label: 'Semua',           count: users.length },
     { key: 'pending',  label: 'Menunggu review', count: pendingUsers.length },
     { key: 'approved', label: 'Diverifikasi',    count: approvedUsers.length },
     { key: 'rejected', label: 'Ditolak',         count: rejectedUsers.length },
-    { key: 'all',      label: 'Semua',           count: users.length },
   ];
 
   return (
@@ -526,7 +526,7 @@ export default function DashboardAdmin({ onNavigate }) {
               />
             </label>
             <button type="button" onClick={fetchUsers} aria-label="Muat ulang" title="Muat ulang" className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-white text-gray-700 hover:bg-blue-100 transition-colors cursor-pointer ${ring}`}>
-              <Icon d={IC.refresh} className={`w-4 h-4 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+              <Icon d={IC.refresh} className={`w-6 h-6 ${loading ? 'animate-spin motion-reduce:animate-none' : ''}`} />
             </button>
           </div>
         </div>

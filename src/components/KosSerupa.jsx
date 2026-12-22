@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { formatRupiah } from '../lib/cartApi';
+import KosCard from './KosCard';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -19,19 +19,11 @@ export default function KosSerupa({ kosId, onOpen }) {
   if (!items.length) return null;
 
   return (
-    <section className="mb-10">
-      <h2 className="text-lg font-bold mb-4">Kos Serupa</h2>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <section className="mb-6">
+      <h2 className="font-poppins text-xl font-bold mb-4">Kos serupa</h2>
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
         {items.map((k) => (
-          <button key={k.kos_id} onClick={() => onOpen(k.kos_id)} className="bg-white border border-gray-200 rounded-xl overflow-hidden text-left shadow-sm hover:shadow-md transition-shadow">
-            <img src={k.image_url || 'https://placehold.co/600x400?text=KosFinder'} alt="" className="w-full h-24 object-cover bg-gray-100" />
-            <span className="block p-3">
-              <span className="block font-bold text-sm truncate">{k.kos_name}</span>
-              <span className="block text-xs text-gray-500">{k.city} · {k.gender_type}</span>
-              <span className="block text-sm font-extrabold text-blue-600 mt-1"><span className="text-xs font-medium text-gray-500">mulai </span>{formatRupiah(k.price)}<span className="text-xs font-normal text-gray-500">/bln</span></span>
-              <span className="block text-xs text-gray-500">{k.average_rating ? `★ ${k.average_rating}` : 'Baru'}</span>
-            </span>
-          </button>
+          <KosCard key={k.kos_id} kos={k} onOpen={() => onOpen(k.kos_id)} />
         ))}
       </div>
     </section>

@@ -10,3 +10,30 @@
   --color-gray-150: #F5F5F5;
   --color-gray-250: #E8E8E8;
 }
+
+/* Daftar pilihan <select> ikut gaya situs (Chrome/Edge 135+); browser lain tetap pakai daftar bawaan */
+@supports (appearance: base-select) {
+  .select-pill,
+  .select-pill::picker(select) { appearance: base-select; }
+  .select-pill::picker-icon { color: var(--color-gray-500); transition: rotate .2s; }
+  .select-pill:open::picker-icon { rotate: 180deg; }
+  .select-pill::picker(select) {
+    margin-block: 8px;
+    padding: 6px;
+    border: 1px solid var(--color-blue-100);
+    border-radius: 20px;
+    background: white;
+    box-shadow: 0 12px 32px -12px rgb(37 99 235 / .25);
+  }
+  .select-pill option {
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    color: var(--color-gray-800);
+    cursor: pointer;
+  }
+  .select-pill option:hover,
+  .select-pill option:focus-visible { background: var(--color-blue-50); outline: none; }
+  .select-pill option:checked { color: var(--color-blue-700); font-weight: 600; }
+  .select-pill option::checkmark { color: var(--color-blue-600); }
+}

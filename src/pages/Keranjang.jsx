@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import RequiredMark from '../components/RequiredMark';
 import SiteHeader from '../components/SiteHeader';
 import Checkout from './Checkout';
+import LogoLoader from '../components/LogoLoader';
 import {
   cartApi,
   formatRupiah,
@@ -282,17 +283,14 @@ export default function Keranjang({ onNavigate, onNavigateDetail }) {
     : !isStartDateOk(selected.start_date) ? 'Perbaiki tanggal mulai sewanya dulu.' : null;
 
   return (
-    <div className="min-h-screen bg-[#F5F5F5] flex flex-col font-sans">
+    <div className="min-h-screen bg-blue-50 font-jakarta flex flex-col">
       <SiteHeader active="keranjang" onNavigate={onNavigate} />
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 mt-8 mb-20">
-        <h1 className="text-2xl md:text-3xl font-black text-gray-900 mb-6 tracking-tight">{checkingOut ? 'Checkout' : 'Keranjang'}</h1>
+        <h1 className="font-poppins text-3xl md:text-4xl font-bold text-gray-900 mb-6 tracking-tight">{checkingOut ? 'Checkout' : 'Keranjang'}</h1>
 
         {isLoading && (
-          <div className="flex items-center justify-center py-24 gap-3">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
-            <span className="text-gray-500 font-medium text-sm">Memuat keranjang…</span>
-          </div>
+          <LogoLoader label="Memuat keranjang..." />
         )}
 
         {!isLoading && loadError === 'SESSION_EXPIRED' && (

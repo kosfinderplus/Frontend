@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showPopup } from '../lib/popup';
 import AuthLayout, { AuthError, Spinner, authInput, authLabel, authPrimaryBtn } from '../components/AuthLayout';
 
 const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
@@ -166,7 +167,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
         throw new Error(data.message || 'Terjadi kesalahan saat mendaftar.');
       }
 
-      alert('Pendaftaran Berhasil! Silakan Login dengan akun baru Anda.');
+      showPopup('Pendaftaran berhasil', 'Silakan masuk dengan akun barumu.');
       onNavigateToLogin();
 
     } catch (error) {
