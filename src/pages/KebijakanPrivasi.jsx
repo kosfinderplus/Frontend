@@ -1,0 +1,113 @@
+import SiteHeader from '../components/SiteHeader';
+
+export const PRIVACY_UPDATED = '23 Desember 2026';
+const CONTACT_EMAIL = 'kosfinder2026@gmail.com';
+
+// Isi diambil dari draft BA (bagian D) dan disesuaikan dengan fitur yang benar-benar ada.
+const SECTIONS = [
+  ['Pendahuluan', [
+    'Kebijakan Privasi ini menjelaskan bagaimana tim pengelola KosFinder+ ("KosFinder+", "kami") mengumpulkan, menggunakan, menyimpan, mengungkapkan, dan melindungi Data Pribadi ketika Anda mengakses website atau layanan KosFinder+. Kebijakan ini berlaku bagi pengunjung, pencari kos, pemilik/pengelola kos, dan pihak lain yang menggunakan layanan kami, dan disusun dengan mengacu pada UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi.',
+  ]],
+  ['Data Pribadi yang Kami Proses', [
+    'Jenis data bergantung pada fitur yang Anda gunakan:',
+    ['Data akun: nama, email, nomor WhatsApp, password (disimpan dalam bentuk hash, bukan teks asli), foto profil jika Anda mengunggahnya, dan peran akun (pencari, pemilik, atau admin).',
+     'Data verifikasi pemilik kos: foto KTP, foto selfie, serta nama bank, nomor rekening, dan nama pemilik rekening untuk pencairan dana sewa.',
+     'Data listing: nama kos, alamat, titik lokasi, foto, harga, fasilitas, peraturan, dan ketersediaan kamar.',
+     'Data pemesanan: kos dan tipe kamar yang dipesan, durasi sewa, tanggal masuk, kode booking, status pesanan, dan bukti pembayaran QRIS yang Anda unggah.',
+     'Konten pengguna: ulasan, rating, dan foto ulasan.',
+     'Data aktivitas: kos yang Anda simpan ke wishlist, riwayat kos yang Anda lihat, isi keranjang, dan klik tombol WhatsApp.',
+     'Data teknis: alamat IP saat halaman kos dibuka (untuk menghitung jumlah kunjungan) dan log server.'],
+  ]],
+  ['Sumber Data', [
+    'Kami memperoleh Data Pribadi langsung dari Anda ketika membuat akun, mengisi profil, mengajukan diri sebagai pemilik kos, mengunggah listing, memesan kos, atau memberi ulasan. Data teknis dihasilkan otomatis ketika Anda mengakses website.',
+  ]],
+  ['Tujuan Pemrosesan', [
+    ['Membuat dan mengelola akun serta mengautentikasi pengguna, termasuk mengirim kode verifikasi (OTP) ke email.',
+     'Menampilkan pencarian, peta, dan informasi kos.',
+     'Memfasilitasi komunikasi antara pencari kos dan pemilik kos.',
+     'Memproses pemesanan, memverifikasi pembayaran, dan mencairkan dana sewa ke rekening pemilik setelah penyewa check-in.',
+     'Memverifikasi identitas pemilik kos sebelum akunnya dapat mengunggah listing.',
+     'Menampilkan ulasan dan rating, serta statistik kunjungan dan peminat listing kepada pemilik kos.',
+     'Menjaga keamanan, mencegah penyalahgunaan, menangani keluhan, dan memenuhi kewajiban hukum.'],
+    'Kami tidak mengirimkan promosi atau pemasaran, dan tidak menjual Data Pribadi Anda.',
+  ]],
+  ['Dasar Pemrosesan Data', [
+    'Kami memproses Data Pribadi berdasarkan dasar pemrosesan yang diakui UU No. 27 Tahun 2022 sesuai konteksnya, terutama pemenuhan perjanjian (menyediakan layanan yang Anda gunakan), persetujuan Anda, pemenuhan kewajiban hukum, dan kepentingan sah untuk menjaga keamanan platform. Jika pemrosesan didasarkan pada persetujuan, Anda dapat menarik persetujuan tersebut sesuai ketentuan yang berlaku.',
+  ]],
+  ['Lokasi dan Peta', [
+    'Lokasi kos ditampilkan menggunakan peta OpenStreetMap. Pencari kos tidak diminta akses lokasi perangkat. Lokasi perangkat hanya diminta ketika pemilik kos menekan tombol untuk menandai titik kos saat mengisi listing; browser akan meminta izin terlebih dahulu, dan koordinat yang disimpan adalah lokasi kos, bukan lokasi Anda sehari-hari.',
+  ]],
+  ['Ulasan, Rating, dan Konten Pengguna', [
+    'Ulasan hanya dapat diberikan oleh penyewa yang memiliki pesanan di kos tersebut. Nama akun Anda, rating, isi ulasan, dan foto ulasan ditampilkan secara publik; kode booking tidak ditampilkan. Pemilik kos dapat membalas ulasan. Pastikan konten yang Anda unggah tidak memuat Data Pribadi orang lain tanpa dasar yang sah. Kami dapat memoderasi konten untuk menjaga keamanan dan kualitas platform.',
+  ]],
+  ['Informasi Pemilik Kos dan Listing', [
+    'Informasi listing (nama kos, alamat, lokasi, foto, harga, fasilitas, peraturan, dan tipe kamar) beserta nomor WhatsApp pemilik ditampilkan kepada pengunjung agar pencari kos dapat menghubungi pemilik. Foto KTP, foto selfie, dan data rekening bank pemilik tidak ditampilkan kepada publik dan hanya dapat diakses oleh admin. Pemilik wajib memastikan informasi kos akurat dan berhak mengunggah foto yang diberikan.',
+  ]],
+  ['Komunikasi melalui WhatsApp', [
+    'Tombol WhatsApp membuka aplikasi WhatsApp untuk menghubungi pemilik kos secara langsung. KosFinder+ tidak menerima, menyimpan, atau membaca isi percakapan Anda; percakapan diproses sesuai kebijakan privasi WhatsApp. Jika Anda sedang masuk ke akun, kami mencatat bahwa Anda menekan tombol tersebut, dan pemilik kos dapat melihat nama akun Anda sebagai peminat kosnya.',
+  ]],
+  ['Pihak Ketiga dan Penyedia Layanan', [
+    'Kami menggunakan penyedia layanan berikut untuk menjalankan platform:',
+    ['Vercel: hosting website.',
+     'Render: server aplikasi dan basis data PostgreSQL.',
+     'Cloudinary: penyimpanan foto kos, foto profil, foto ulasan, dokumen verifikasi pemilik, dan bukti pembayaran.',
+     'Brevo: pengiriman email kode verifikasi.',
+     'OpenStreetMap: peta lokasi kos.',
+     'WhatsApp: komunikasi antara pencari dan pemilik kos.'],
+    'Sebagian penyedia tersebut memproses data di server di luar Indonesia. Transfer Data Pribadi ke luar Indonesia dilakukan dengan memperhatikan ketentuan UU PDP.',
+  ]],
+  ['Cookies dan Penyimpanan di Browser', [
+    'KosFinder+ tidak menggunakan cookies pelacak, Google Analytics, Meta Pixel, atau alat iklan. Kami menyimpan token login, data akun dasar, dan halaman terakhir yang Anda buka di penyimpanan lokal browser (localStorage) agar Anda tetap masuk. Data tersebut terhapus ketika Anda keluar dari akun atau membersihkan data browser.',
+  ]],
+  ['Penyimpanan dan Retensi Data', [
+    'Kami menyimpan Data Pribadi selama akun Anda aktif dan selama diperlukan untuk tujuan pemrosesan, penyelesaian sengketa, atau pemenuhan kewajiban hukum, misalnya catatan pesanan dan pembayaran. Setelah tujuan berakhir dan tidak ada dasar untuk menyimpan lebih lanjut, data akan dihapus atau dimusnahkan.',
+  ]],
+  ['Keamanan Data', [
+    'Kami menerapkan langkah teknis dan organisasi yang wajar untuk melindungi Data Pribadi, antara lain password yang disimpan dalam bentuk hash, koneksi terenkripsi (HTTPS), pembatasan akses berdasarkan peran (dokumen verifikasi dan rekening hanya dapat dilihat admin), dan data rekening yang tidak pernah dikirim ke halaman publik. Tidak ada sistem elektronik yang dapat dijamin bebas risiko sepenuhnya.',
+  ]],
+  ['Hak Subjek Data Pribadi', [
+    'Sesuai UU PDP, Anda berhak memperoleh informasi tentang pemrosesan data Anda, mengakses dan memperoleh salinan data, memperbarui atau memperbaiki data, mengakhiri pemrosesan, menarik persetujuan, meminta penghapusan atau pemusnahan data, dan meminta pembatasan pemrosesan, dengan tunduk pada pengecualian dan kewajiban penyimpanan yang berlaku. Sebagian data dapat Anda ubah sendiri di halaman Profil. Untuk permintaan lain, termasuk penghapusan akun, hubungi kami melalui email di bawah.',
+  ]],
+  ['Data Anak', [
+    'Layanan KosFinder+ ditujukan untuk pengguna berusia 18 tahun ke atas. Pengguna di bawah 18 tahun harus menggunakan layanan dengan persetujuan dan pendampingan orang tua atau wali. Jika kami mengetahui ada data anak yang diproses tanpa persetujuan tersebut, kami akan menghapusnya.',
+  ]],
+  ['Insiden Pelindungan Data Pribadi', [
+    'Jika terjadi kegagalan pelindungan Data Pribadi, kami akan menanganinya dan memberitahukan secara tertulis paling lambat 3 x 24 jam kepada subjek data pribadi dan lembaga yang berwenang sebagaimana diwajibkan oleh UU PDP.',
+  ]],
+  ['Perubahan Kebijakan', [
+    'Kami dapat memperbarui Kebijakan Privasi ini untuk mencerminkan perubahan layanan, teknologi, atau ketentuan hukum. Versi terbaru selalu tersedia di halaman ini dengan tanggal pembaruan. Jika perubahan memerlukan persetujuan baru, kami akan memintanya.',
+  ]],
+  ['Kontak dan Pengaduan', [
+    `Untuk pertanyaan, permintaan hak, atau pengaduan terkait Data Pribadi, hubungi tim KosFinder+ melalui email ${CONTACT_EMAIL}. Kami akan menangani permintaan sesuai prosedur dan batas waktu yang diwajibkan peraturan.`,
+  ]],
+];
+
+export function PrivacyContent() {
+  return (
+    <div className="space-y-6 text-[15px] leading-relaxed text-gray-700">
+      {SECTIONS.map(([title, blocks], i) => (
+        <section key={title}>
+          <h2 className="mb-2 text-lg font-bold text-gray-900">{i + 1}. {title}</h2>
+          {blocks.map((b, j) => Array.isArray(b)
+            ? <ul key={j} className="mb-2 list-disc space-y-1 pl-5">{b.map((li) => <li key={li}>{li}</li>)}</ul>
+            : <p key={j} className="mb-2">{b}</p>)}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export default function KebijakanPrivasi({ onNavigate }) {
+  return (
+    <div className="min-h-screen bg-blue-50 font-jakarta text-gray-900">
+      <SiteHeader onNavigate={onNavigate} />
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-8 md:px-6 md:pt-12">
+        <h1 className="text-3xl font-extrabold text-gray-900">Kebijakan Privasi</h1>
+        <p className="mb-8 mt-2 text-sm text-gray-600">Terakhir diperbarui: {PRIVACY_UPDATED}</p>
+        <div className="rounded-2xl bg-white p-6 shadow-sm md:p-8">
+          <PrivacyContent />
+        </div>
+      </main>
+    </div>
+  );
+}
