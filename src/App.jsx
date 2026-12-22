@@ -39,7 +39,7 @@ const PAGE_GUARDS = {
   'wishlist':         ['pencari', 'pemilik', 'admin'],
   'riwayat':          ['pencari', 'pemilik', 'admin'],
   'keranjang':        ['pencari', 'admin'], // pemilik tidak bisa memesan kos
-  'pesanan':          ['pencari', 'pemilik', 'admin'],
+  'pesanan':          ['pencari', 'admin'], // pemilik melihat pesanan masuk di Dashboard pengelola
   'profil':           ['pencari', 'pemilik', 'admin'],
   'pengaturan':       ['pencari', 'pemilik', 'admin'],
 };

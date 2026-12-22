@@ -34,6 +34,7 @@ export default function HomeHeader({ onNavigate, onHome = false, active }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [user] = useState(readUser);
+  const isOwner = user?.role === 'pemilik';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -69,10 +70,10 @@ export default function HomeHeader({ onNavigate, onHome = false, active }) {
             <>
               {user.role === 'pemilik' && (
                 <button onClick={() => onNavigate('kelola-kos')} className={`hidden md:inline-flex items-center min-h-11 bg-amber-500 hover:bg-amber-600 text-white px-4 rounded-full font-semibold transition-colors text-sm cursor-pointer ${ring}`}>
-                  Kelola Kos
+                  Dashboard pengelola
                 </button>
               )}
-              <CartButton onClick={() => onNavigate('keranjang')} />
+              {user.role !== 'pemilik' && <CartButton onClick={() => onNavigate('keranjang')} />}
               <button onClick={() => onNavigate('pengaturan')} aria-label="Pengaturan akun" className={`w-11 h-11 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-white cursor-pointer ${ring}`}>
                 {user.avatar ? <img src={user.avatar} alt="" className="w-full h-full object-cover" /> : user.name.charAt(0).toUpperCase()}
               </button>
@@ -112,7 +113,8 @@ export default function HomeHeader({ onNavigate, onHome = false, active }) {
               {label}
             </button>
           ))}
-          {/* Halaman khusus calon pemilik kos */}
+          {/* Halaman khusus calon pemilik kos; pemilik sudah punya tombol "Dashboard pengelola" */}
+          {!isOwner && (
           <button
             type="button"
             onClick={() => onNavigate('jadi-pemilik')}
@@ -121,6 +123,7 @@ export default function HomeHeader({ onNavigate, onHome = false, active }) {
           >
             Kelola kos
           </button>
+          )}
         </nav>
 
         {menuOpen && (
@@ -130,13 +133,15 @@ export default function HomeHeader({ onNavigate, onHome = false, active }) {
                 {label}
               </button>
             ))}
+            {!isOwner && (
             <button type="button" onClick={() => { setMenuOpen(false); onNavigate('jadi-pemilik'); }} className={`min-h-12 px-3 text-left rounded-2xl bg-yellow-100 text-gray-900 font-semibold hover:bg-yellow-200 transition-colors cursor-pointer ${ring}`}>
               Kelola kos
             </button>
+            )}
             {user ? (
               user.role === 'pemilik' && (
                 <button type="button" onClick={() => { setMenuOpen(false); onNavigate('kelola-kos'); }} className={`mt-2 min-h-12 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-semibold transition-colors cursor-pointer ${ring}`}>
-                  Kelola Kos
+                  Dashboard pengelola
                 </button>
               )
             ) : (

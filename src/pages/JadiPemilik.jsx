@@ -146,7 +146,7 @@ export default function JadiPemilik({ onNavigate }) {
 
   // Aksi utama menyesuaikan status: tamu → daftar, pencari → formulir verifikasi, pemilik → dasbor
   const cta = role === 'pemilik'
-    ? { label: 'Buka Kelola Kos', go: () => onNavigate('kelola-kos') }
+    ? { label: 'Buka Dashboard pengelola', go: () => onNavigate('kelola-kos') }
     : role === 'pencari'
     ? { label: 'Ajukan upgrade akun', go: () => { sessionStorage.setItem('profil-open', 'upgrade'); onNavigate('profil'); } }
     : { label: 'Daftar & mulai', go: () => onNavigate('register') };
@@ -302,7 +302,7 @@ export default function JadiPemilik({ onNavigate }) {
           <div className="rounded-[28px] md:rounded-[36px] bg-blue-700 text-white px-6 py-10 md:px-12 md:py-14 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <h2 className="font-poppins text-2xl md:text-3xl font-semibold tracking-tight">Siap mulai menyewakan kos?</h2>
-              <p className="mt-2 text-blue-100">{role === 'pemilik' ? 'Akunmu sudah Pemilik Kos. Lanjutkan ke dasbor.' : 'Prosesnya singkat, verifikasi paling lama 1×24 jam.'}</p>
+              <p className="mt-2 text-blue-100">{role === 'pemilik' ? 'Akunmu sudah Pemilik Kos. Lanjutkan ke Dashboard pengelola.' : 'Prosesnya singkat, verifikasi paling lama 1×24 jam.'}</p>
             </div>
             <div className="shrink-0">{ctaButton(true)}</div>
           </div>

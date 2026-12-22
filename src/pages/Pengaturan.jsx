@@ -40,7 +40,7 @@ const GROUPS = [
     ]},
   ]},
   { group: 'Sewa', items: [
-    { id: 'sewa', label: 'Pesanan & keranjang', icon: 'bag', title: 'Pesanan & keranjang', rows: [
+    { id: 'sewa', label: 'Pesanan & keranjang', icon: 'bag', noOwner: true, title: 'Pesanan & keranjang', rows: [
       { title: 'Keranjang', desc: 'Kamar yang sudah kamu simpan dan belum dibayar.', action: 'Buka keranjang', to: 'keranjang', noOwner: true },
       { title: 'Pesanan saya', desc: 'Status pembayaran QRIS dan masa sewa kamarmu.', action: 'Lihat pesanan', to: 'pesanan' },
     ]},
@@ -102,7 +102,7 @@ export default function Pengaturan({ onNavigate }) {
   ));
   const groups = GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((item) => (item.owner ? isOwner : item.pencariOnly ? user?.role === 'pencari' : true)),
+    items: g.items.filter((item) => (item.owner ? isOwner : item.pencariOnly ? user?.role === 'pencari' : item.noOwner ? !isOwner : true)),
   }));
   const allItems = groups.flatMap((g) => g.items);
   const active = allItems.find((item) => item.id === activeId) || allItems[0];

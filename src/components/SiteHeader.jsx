@@ -43,7 +43,7 @@ export default function SiteHeader({ active, onNavigate }) {
             <>
               {user.role === 'pemilik' && (
                 <button onClick={() => onNavigate('kelola-kos')} className={`hidden md:inline-flex items-center min-h-11 bg-amber-500 hover:bg-amber-600 text-white px-4 rounded-full font-semibold transition-colors text-sm cursor-pointer ${ring}`}>
-                  Kelola Kos
+                  Dashboard pengelola
                 </button>
               )}
               {user.role !== 'pemilik' && (
@@ -115,7 +115,7 @@ export default function SiteHeader({ active, onNavigate }) {
             {isLoggedIn ? (
               user.role === 'pemilik' && (
                 <button type="button" onClick={() => { setMenuOpen(false); onNavigate('kelola-kos'); }} className={`mt-2 min-h-12 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-semibold transition-colors cursor-pointer ${ring}`}>
-                  Kelola Kos
+                  Dashboard pengelola
                 </button>
               )
             ) : (
