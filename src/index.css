@@ -37,3 +37,12 @@
   .select-pill option:checked { color: var(--color-blue-700); font-weight: 600; }
   .select-pill option::checkmark { color: var(--color-blue-600); }
 }
+
+/* Cetak resi: hanya lembar resi yang ikut tercetak */
+@media print {
+  body:has(.receipt-overlay) > #root,
+  .receipt-actions { display: none !important; }
+  .receipt-overlay { position: static !important; background: none !important; padding: 0 !important; display: block !important; }
+  .receipt-overlay > div { box-shadow: none !important; max-width: none !important; }
+  .receipt-sheet * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

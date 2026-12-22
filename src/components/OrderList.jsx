@@ -3,6 +3,7 @@ import QrisPayment from './QrisPayment';
 import StatusBadge from './StatusBadge';
 import LogoLoader from './LogoLoader';
 import ConfirmDialog from './ConfirmDialog';
+import OrderReceipt from './OrderReceipt';
 import { formatDate, formatRupiah } from '../lib/cartApi';
 import { isVerifying, orderApi, paymentLabel } from '../lib/orderApi';
 
@@ -19,6 +20,7 @@ function OrderCard({ order, onChanged, onNavigateDetail }) {
   const [error, setError] = useState(null);
   const isPaid = !!order.paid_at;
   const [copied, setCopied] = useState(false);
+  const [showReceipt, setShowReceipt] = useState(false);
 
   const run = async (action) => {
     setBusy(true);
@@ -131,8 +133,13 @@ function OrderCard({ order, onChanged, onNavigateDetail }) {
         </ConfirmDialog>
       )}
 
-      {(order.can_cancel || order.can_review) && (
+      {showReceipt && <OrderReceipt order={order} onClose={() => setShowReceipt(false)} />}
+
+      {(order.can_cancel || order.can_review || order.can_print_receipt) && (
         <div className="flex flex-wrap items-center justify-end gap-2 mt-5 pt-4 border-t border-gray-100">
+          {order.can_print_receipt && (
+            <button onClick={() => setShowReceipt(true)} className="min-h-11 px-5 rounded-full text-sm font-semibold text-blue-700 border border-blue-200 hover:bg-blue-50 transition-colors cursor-pointer">Cetak resi</button>
+          )}
           {order.can_cancel && (
             <button onClick={() => setCancelling(true)} disabled={busy} className="min-h-11 px-5 rounded-full text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer">
               {isPaid ? 'Ajukan refund' : 'Batalkan pesanan'}
