@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { showPopup } from '../lib/popup';
+import { request } from '../lib/cartApi';
 import AuthLayout, { AuthError, Spinner, authInput, authLabel, authPrimaryBtn } from '../components/AuthLayout';
 
 // Tambah prop baru: onLoginAsAdmin
@@ -22,39 +23,19 @@ const LoginPencari = ({ onNavigateBack, onNavigateToRegister, onLoginSuccess, on
     // 2. VALIDASI BACKEND
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
+      // Server menjawab tapi menolak → pesan seragam; gagal koneksi → pesan koneksi
+      const data = await request('/login', { method: 'POST', guest: true, body: { email, password } })
+        .catch((err) => { throw err.status ? new Error('Email atau Password yang Anda masukkan salah.') : err; });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error('Email atau Password yang Anda masukkan salah.');
-      }
-
-      // Simpan token & data user ke localStorage (sama seperti sebelumnya)
       localStorage.setItem('token', data.token);
       localStorage.setItem('user', JSON.stringify(data.user));
 
-      // 3. ROUTING BERDASARKAN ROLE
-      const role = data.user.role;
-
-      if (role === 'admin') {
-        // Admin langsung ke DashboardAdmin, tanpa alert
-        if (onLoginAsAdmin) {
-          onLoginAsAdmin();
-        }
+      // 3. Admin langsung ke dashboard tanpa popup
+      if (data.user.role === 'admin') {
+        onLoginAsAdmin?.();
       } else {
-        // Pencari & pemilik kos tetap seperti sebelumnya
         showPopup('Login berhasil', `Selamat datang kembali, ${data.user.user_name}.`);
-        if (onLoginSuccess) {
-          onLoginSuccess();
-        }
+        onLoginSuccess?.();
       }
 
     } catch (error) {

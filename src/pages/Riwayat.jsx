@@ -2,54 +2,25 @@ import { useState, useEffect } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import LogoLoader from '../components/LogoLoader';
 import KosListItem from '../components/KosListItem';
+import { request } from '../lib/cartApi';
+import { readUser } from '../lib/user';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 export default function Riwayat({ onNavigateDetail, onNavigate }) {
 
-  const [isLoggedIn, setIsLoggedIn]   = useState(false);
+  const [isLoggedIn] = useState(() => !!readUser());
 
   const [historyItems, setHistoryItems] = useState([]);
-  const [isLoading,    setIsLoading]    = useState(true);
+  const [isLoading,    setIsLoading]    = useState(isLoggedIn);
   const [error,        setError]        = useState(null);
 
   useEffect(() => {
-    const token   = localStorage.getItem('token');
-    const userStr = localStorage.getItem('user');
-
-    if (token && userStr) {
-      try {
-        setIsLoggedIn(true);
-        JSON.parse(userStr);
-      } catch {
-        // Data user di localStorage rusak: tampil sebagai tamu
-      }
-    }
-
-    if (!token) { setIsLoading(false); return; }
-
-    fetch(`${API_BASE}/kos/history`, {
-      headers: {
-        'Accept':        'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-    })
-      .then(res => {
-        if (!res.ok) throw new Error(`HTTP_${res.status}`);
-        return res.json();
-      })
-      .then(data => {
-        if (data.success) setHistoryItems(data.data || []);
-        else setError(data.message || 'Gagal memuat riwayat.');
-        setIsLoading(false);
-      })
-      .catch(err => {
-        const msg = err.message || '';
-        if (msg.includes('HTTP_401')) setError('Sesi login sudah habis. Silakan masuk kembali.');
-        else setError('Tidak dapat terhubung ke server.');
-        setIsLoading(false);
-      });
-  }, []);
+    if (!isLoggedIn) return;
+    request('/kos/history')
+      .then((data) => setHistoryItems(data.data || []))
+      .catch((err) => setError(err.status === 401 ? err.message : 'Tidak dapat terhubung ke server.'))
+      .finally(() => setIsLoading(false));
+  }, [isLoggedIn]);
 
 
   return (

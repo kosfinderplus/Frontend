@@ -10,6 +10,7 @@ import AddToCartModal from '../components/AddToCartModal';
 import RoomTypeList from '../components/RoomTypeList';
 import SiteHeader from '../components/SiteHeader';
 import GallerySlider from '../components/GallerySlider';
+import { request } from '../lib/cartApi';
 import LogoLoader from '../components/LogoLoader';
 
 // ── Fix default icon Leaflet ──────────────────────────────────────────────────
@@ -37,7 +38,6 @@ const leafletFixStyle = `
 
 
 // Base URL icons dari Laravel public/icons/
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const ICON_BASE_URL = `${import.meta.env.VITE_APP_BASE_URL}/icons/`;
 const DEFAULT_ICONS = ['default-icon.svg', 'default-rule.svg', ''];
 
@@ -97,41 +97,16 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   useEffect(() => {
     setIsLoading(true);
     setError(null);
-    const token = localStorage.getItem('token');
-    const headers = token ? { Authorization: `Bearer ${token}` } : {};
-
-    fetch(`${API_BASE}/kos/${kosId}`, { headers })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
+    request(`/kos/${kosId}`, { guest: true })
+      .then(({ success, data }) => {
+        if (!success) return setError('Data kos tidak ditemukan.');
+        setKos(data);
+        setIsWishlisted(data.is_wishlisted ?? false);
+        // Catat riwayat kunjungan setelah kos pasti ada; gagal diabaikan
+        request(`/kos/${kosId}/view`, { method: 'POST', guest: true }).catch(() => {});
       })
-      .then((data) => {
-        if (data.success) {
-          setKos(data.data);
-          setIsWishlisted(data.data.is_wishlisted ?? false);
-
-          // ── Catat riwayat kunjungan — fire and forget ──────────────────
-          // Dipanggil setelah data berhasil dimuat agar kos_id sudah valid.
-          // Tidak perlu await; error diabaikan agar tidak mengganggu UI.
-          fetch(`${API_BASE}/kos/${kosId}/view`, {
-            method: 'POST',
-            headers: {
-              'Accept': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-          }).catch(() => {});
-          // ───────────────────────────────────────────────────────────────
-
-        } else {
-          setError('Data kos tidak ditemukan.');
-        }
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        console.error('Gagal mengambil detail kos:', err);
-        setError('Gagal memuat data. Periksa koneksi ke server.');
-        setIsLoading(false);
-      });
+      .catch(() => setError('Gagal memuat data. Periksa koneksi ke server.'))
+      .finally(() => setIsLoading(false));
   }, [kosId]);
 
   if (isLoading) {
@@ -191,16 +166,8 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
     const prev = isWishlisted;
     setIsWishlisted(v => !v);
     try {
-      const res = await fetch(`${API_BASE}/kos/wishlist`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ kos_id: kosId }),
-      });
-      const data = await res.json();
-      setIsWishlisted(data.success ? data.is_wishlisted : prev);
+      const data = await request('/kos/wishlist', { method: 'POST', body: { kos_id: kosId } });
+      setIsWishlisted(data.is_wishlisted);
     } catch {
       setIsWishlisted(prev);
     } finally {
@@ -219,15 +186,7 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
     const normalized = digits.startsWith('0') ? '62' + digits.slice(1) : digits;
     // Catat lead untuk dashboard pemilik; tidak ditunggu supaya WhatsApp tetap langsung terbuka
     if (!isOwnKos) {
-      fetch(`${API_BASE}/leads`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-        body: JSON.stringify({ kos_id: kosId }),
-      }).catch(() => {});
+      request('/leads', { method: 'POST', body: { kos_id: kosId } }).catch(() => {});
     }
     window.open(`https://wa.me/${normalized}`, '_blank');
   };

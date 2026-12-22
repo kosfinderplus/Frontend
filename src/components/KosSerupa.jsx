@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import KosCard from './KosCard';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
+import { request } from '../lib/cartApi';
 
 /** Rekomendasi kos serupa; tidak tampil kalau tidak ada yang cocok. */
 export default function KosSerupa({ kosId, onOpen }) {
@@ -9,8 +8,7 @@ export default function KosSerupa({ kosId, onOpen }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${API_BASE}/kos/${kosId}/similar`, { headers: { Accept: 'application/json' } })
-      .then((res) => (res.ok ? res.json() : { data: [] }))
+    request(`/kos/${kosId}/similar`, { guest: true })
       .then((res) => { if (!cancelled) setItems(res.data); })
       .catch(() => { /* rekomendasi bukan hal kritis */ });
     return () => { cancelled = true; };

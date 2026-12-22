@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import { readUser } from '../lib/user';
+import { request } from '../lib/cartApi';
 import { PEMILIK_ICONS, REQUIREMENTS, UPGRADE_STEPS } from '../lib/pemilik';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 // Ikon garis gaya Lucide (dekoratif)
 const ICONS = {
@@ -109,15 +109,7 @@ export default function Pengaturan({ onNavigate }) {
   const rows = active.rows.filter((row) => !(row.noOwner && isOwner));
 
   const handleLogout = async () => {
-    const token = localStorage.getItem('token');
-    try {
-      if (token) {
-        await fetch(`${API_BASE}/logout`, {
-          method: 'POST',
-          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
-        });
-      }
-    } catch { /* tetap logout di sisi klien */ }
+    await request('/logout', { method: 'POST' }).catch(() => {}); // tetap logout di sisi klien
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     onNavigate('home');

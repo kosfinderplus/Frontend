@@ -5,8 +5,8 @@ import BgHero from '../assets/landing kosfinder 1.svg';
 import LogoLoader from '../components/LogoLoader';
 import KosListItem from '../components/KosListItem';
 import SortMenu from '../components/SortMenu';
+import { request } from '../lib/cartApi';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 // Pintasan pencarian di hero (di-geocode ke Surabaya oleh pencarian lokasi)
 const POPULAR_PLACES = ['ITS', 'UNAIR', 'UPN Veteran Jatim', 'PENS', 'UK Petra'];
@@ -106,16 +106,8 @@ export default function SearchPage({ initialParams, onNavigate }) {
           `https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`,
           { headers: { 'Accept-Language': 'id', 'User-Agent': 'KosFinder/1.0' } }
         );
-        const data = await res.json();
-        if (data.length > 0) {
-          setGeocodeResult({
-            lat: parseFloat(data[0].lat),
-            lng: parseFloat(data[0].lon),
-            displayName: data[0].display_name,
-          });
-        } else {
-          setGeocodeResult(null);
-        }
+        const [hit] = await res.json();
+        setGeocodeResult(hit ? { lat: parseFloat(hit.lat), lng: parseFloat(hit.lon), displayName: hit.display_name } : null);
       } catch {
         setGeocodeResult(null);
       } finally {
@@ -127,18 +119,14 @@ export default function SearchPage({ initialParams, onNavigate }) {
   }, [searchKeyword]);
 
   useEffect(() => {
-    const headers = { 'Accept': 'application/json' };
-    Promise.all([
-      fetch(`${API_BASE}/kos`, { headers }).then(r => r.json()),
-      fetch(`${API_BASE}/facilities`, { headers }).then(r => r.json()),
-      fetch(`${API_BASE}/rules`, { headers }).then(r => r.json()),
-    ])
-      .then(([kosData, facData, ruleData]) => {
-        if (kosData.success)  setDataKos(kosData.data);
-        if (facData.success)  setListFasilitas(facData.data);
-        if (ruleData.success) setListPeraturan(ruleData.data);
+    const get = (path) => request(path, { guest: true }).then((r) => r.data);
+    Promise.all([get('/kos'), get('/facilities'), get('/rules')])
+      .then(([kos, facilities, rules]) => {
+        setDataKos(kos);
+        setListFasilitas(facilities);
+        setListPeraturan(rules);
       })
-      .catch((error) => console.error('Gagal mengambil data:', error))
+      .catch(() => {}) // gagal → daftar kosong
       .finally(() => setIsLoading(false));
   }, []);
 

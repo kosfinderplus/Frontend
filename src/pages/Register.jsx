@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { showPopup } from '../lib/popup';
+import { request } from '../lib/cartApi';
 import { PrivacyContent } from './KebijakanPrivasi';
 import AuthLayout, { AuthError, Spinner, authInput, authLabel, authPrimaryBtn } from '../components/AuthLayout';
 
@@ -52,18 +53,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Gagal mengirim OTP.');
-      }
-
+      await request('/send-otp', { method: 'POST', guest: true, body: { email } });
       setResendCooldown(60);
       setStep(2);
 
@@ -88,18 +78,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/verify-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ email, otp }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'OTP tidak valid.');
-      }
-
+      await request('/verify-otp', { method: 'POST', guest: true, body: { email, otp } });
       setStep(3);
 
     } catch (error) {
@@ -115,15 +94,7 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
     setErrorMessage('');
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || 'Gagal mengirim ulang OTP.');
-
+      await request('/send-otp', { method: 'POST', guest: true, body: { email } });
       setOtp('');
       setResendCooldown(60);
 
@@ -152,27 +123,11 @@ const RegisterPencari = ({ onNavigateBack, onNavigateToLogin }) => {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/register`, {
+      await request('/register', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          user_name: userName,
-          email: email,
-          password: password,
-          phone_whatsapp: nomorTelepon,
-          role: 'pencari'
-        }),
+        guest: true,
+        body: { user_name: userName, email, password, phone_whatsapp: nomorTelepon, role: 'pencari' },
       });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (data.errors) {
-          const firstError = Object.values(data.errors)[0][0];
-          throw new Error(firstError);
-        }
-        throw new Error(data.message || 'Terjadi kesalahan saat mendaftar.');
-      }
 
       showPopup('Pendaftaran berhasil', 'Silakan masuk dengan akun barumu.');
       onNavigateToLogin();

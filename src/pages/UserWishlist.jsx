@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import LogoLoader from '../components/LogoLoader';
 import KosListItem from '../components/KosListItem';
+import { request } from '../lib/cartApi';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 export default function UserWishlist({ onNavigateDetail, onNavigate }) {
 
@@ -34,55 +34,21 @@ export default function UserWishlist({ onNavigateDetail, onNavigate }) {
       return;
     }
 
-    fetch(`${API_BASE}/kos/wishlist`, {
-      headers: {
-        'Accept':        'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP_${res.status}`);
-        return res.json();
-      })
-      .then((data) => {
-        if (data.success) {
-          setWishlistItems(data.data || []);
-        } else {
-          setError(data.message || 'Gagal memuat data wishlist.');
-        }
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        const msg = err.message || '';
-        if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
-          setError('Tidak dapat terhubung ke server. Pastikan backend Laravel sudah berjalan (php artisan serve).');
-        } else if (msg.includes('HTTP_401')) {
-          setError('Sesi login sudah habis. Silakan masuk kembali.');
-        } else if (msg.includes('HTTP_404')) {
-          setError('Endpoint GET /api/kos/wishlist belum ada di Laravel. Tambahkan route-nya terlebih dahulu.');
-        } else {
-          setError(`Gagal: ${msg}`);
-        }
-        setIsLoading(false);
-      });
+    request('/kos/wishlist')
+      .then((data) => setWishlistItems(data.data || []))
+      .catch((err) => setError(err.message))
+      .finally(() => setIsLoading(false));
   }, []);
 
 
   // ── Hapus dari wishlist (toggle, optimistic) ──────────────────────────
   const handleRemove = async (kosId) => {
     if (removingId) return;
-    const token = localStorage.getItem('token');
     setRemovingId(kosId);
     const prev = [...wishlistItems];
     setWishlistItems(items => items.filter(k => k.kos_id !== kosId));
     try {
-      const res  = await fetch(`${API_BASE}/kos/wishlist`, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body:    JSON.stringify({ kos_id: kosId }),
-      });
-      const data = await res.json();
-      if (!data.success) setWishlistItems(prev);
+      await request('/kos/wishlist', { method: 'POST', body: { kos_id: kosId } });
     } catch {
       setWishlistItems(prev);
     } finally {

@@ -45,17 +45,11 @@ function MapUpdater({ lat, lng }) {
 }
 
 // ── Geocoding via Nominatim (OpenStreetMap, GRATIS, tanpa API key) ────────────
-async function searchAddress(query) {
-  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&countrycodes=id`;
-  const res = await fetch(url, { headers: { 'Accept-Language': 'id', 'User-Agent': 'KosFinder-App' } });
-  return res.json();
-}
-
-async function reverseGeocode(lat, lng) {
-  const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`;
-  const res = await fetch(url, { headers: { 'Accept-Language': 'id', 'User-Agent': 'KosFinder-App' } });
-  return res.json();
-}
+const nominatim = (path) =>
+  fetch(`https://nominatim.openstreetmap.org/${path}&format=json`, { headers: { 'Accept-Language': 'id', 'User-Agent': 'KosFinder-App' } })
+    .then((res) => res.json());
+const searchAddress = (query) => nominatim(`search?q=${encodeURIComponent(query)}&limit=5&countrycodes=id`);
+const reverseGeocode = (lat, lng) => nominatim(`reverse?lat=${lat}&lon=${lng}&addressdetails=1`);
 
 // ── Komponen peta picker lengkap ──────────────────────────────────────────────
 function LocationPickerMap({ latitude, longitude, onChange }) {
@@ -209,7 +203,13 @@ function LocationPickerMap({ latitude, longitude, onChange }) {
   );
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
+// Ulasan satu kos, ditandai nama & id kosnya. Gagal → kosong, supaya kos lain tetap tampil.
+const reviewsOf = (kos) =>
+  request(`/kos/${kos.kos_id}/reviews`, { guest: true })
+    .then((r) => (r.data || []).map((rv) => ({ ...rv, _kos_name: kos.kos_name, _kos_id: kos.kos_id })))
+    .catch(() => []);
+
+const toggleIn = (setter) => (id) => setter((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
 // ── Komponen helper: bintang rating (read-only) ─────────────────────────────
 function StarRating({ count = 5, max = 5, size = 'sm' }) {
@@ -269,21 +269,8 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
   const fetchMyKos = async () => {
     setIsLoadingKos(true);
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${API_BASE}/my-kos`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
-      });
-      const data = await response.json();
-      
-      if (data.success) {
-        setMyKosList(data.data);
-      }
-    } catch (error) {
-      console.error("Gagal mengambil data Kos:", error);
-    } finally {
+      setMyKosList((await request('/my-kos')).data);
+    } catch { /* daftar lama tetap ditampilkan */ } finally {
       setIsLoadingKos(false);
     }
   };
@@ -304,35 +291,18 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
     });
   };
 
-  const handleDeleteKos = (kosId) => {
-    showConfirm(
-      'Apakah Anda yakin ingin menghapus properti ini? Data yang dihapus tidak dapat dikembalikan.',
-      async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${API_BASE}/kos/${kosId}`, {
-        method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
-      });
-      
-      const data = await response.json();
-      
-      if (data.success) {
+  const handleDeleteKos = (kosId) => showConfirm(
+    'Apakah Anda yakin ingin menghapus properti ini? Data yang dihapus tidak dapat dikembalikan.',
+    async () => {
+      try {
+        await request(`/kos/${kosId}`, { method: 'DELETE' });
         alert('Properti berhasil dihapus!');
-        fetchMyKos(); // Refresh daftar kos
-      } else {
-        alert(data.message || 'Gagal menghapus properti.');
+        fetchMyKos();
+      } catch (err) {
+        alert(err.message);
       }
-    } catch (error) {
-      console.error(error);
-      alert('Terjadi kesalahan jaringan.');
-    }
-      }
-    );
-  };
+    },
+  );
 
   const [isEditing, setIsEditing] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -350,38 +320,20 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
       longitude: parseFloat(kos.longitude) || null,
     });
 
-    // 2. Fetch data lengkap kos (fasilitas, rules, foto)
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`${API_BASE}/kos/${kos.kos_id}`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      });
-      const data = await res.json();
-      if (data.success && data.data) {
-        const full = data.data;
-        setRoomTypes(full.room_types || []);
-        // Fasilitas: simpan facility_id (integer) sesuai yang dipakai checkbox
-        const facs = (full.facilities || []).map(f => f.facility_id ?? f.id).filter(Boolean);
-        const rules = (full.rules || []).map(r => r.rule_id ?? r.id).filter(Boolean);
-        setSelectedFacilities(facs);
-        setSelectedRules(rules);
-        // Load foto existing sebagai preview
-        const existingPhotos = (full.photos || full.images || []).map((p, idx) => {
-          const url = (p.photo_url || p.image_url || p.url || '');
-          const fullUrl = url.startsWith('http') ? url : `${import.meta.env.VITE_APP_BASE_URL}${url}`;
-          return { id: `existing-${p.photo_id || p.id || idx}`, previewUrl: fullUrl, isExisting: true, photoId: p.photo_id || p.id };
-        });
-        setPhotos(existingPhotos);
-      } else {
-        setSelectedFacilities([]);
-        setSelectedRules([]);
-        setPhotos([]);
-      }
-    } catch {
-      setSelectedFacilities([]);
-      setSelectedRules([]);
-      setPhotos([]);
-    }
+    // 2. Data lengkap kos (tipe kamar, fasilitas, rules, foto); gagal → form kosong
+    const full = await request(`/kos/${kos.kos_id}`).then((r) => r.data || {}, () => ({}));
+    setRoomTypes(full.room_types || []);
+    setSelectedFacilities((full.facilities || []).map((f) => f.facility_id ?? f.id).filter(Boolean));
+    setSelectedRules((full.rules || []).map((r) => r.rule_id ?? r.id).filter(Boolean));
+    setPhotos((full.photos || full.images || []).map((p, idx) => {
+      const url = p.photo_url || p.image_url || p.url || '';
+      return {
+        id: `existing-${p.photo_id || p.id || idx}`,
+        previewUrl: url.startsWith('http') ? url : `${import.meta.env.VITE_APP_BASE_URL}${url}`,
+        isExisting: true,
+        photoId: p.photo_id || p.id,
+      };
+    }));
 
     // 3. Set mode edit
     setIsEditing(true);
@@ -412,72 +364,25 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
   const [listRules, setListRules] = useState([]);
 
   useEffect(() => {
-    const fetchOptions = async () => {
-      try {
-        const [facRes, ruleRes] = await Promise.all([
-          fetch(`${API_BASE}/facilities`, { headers: { 'Accept': 'application/json' } }),
-          fetch(`${API_BASE}/rules`,      { headers: { 'Accept': 'application/json' } }),
-        ]);
-        const facData  = await facRes.json();
-        const ruleData = await ruleRes.json();
-
-        if (facData.success)  setListFasilitas(facData.data);
-        if (ruleData.success) setListRules(ruleData.data);
-      } catch (err) {
-        console.error('Gagal memuat fasilitas/rules:', err);
-      }
-    };
-    fetchOptions();
+    request('/facilities', { guest: true }).then((r) => setListFasilitas(r.data)).catch(() => {});
+    request('/rules', { guest: true }).then((r) => setListRules(r.data)).catch(() => {});
   }, []);
 
-  // Fungsi untuk menangani input teks
-  const handleInputChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
+  const handleInputChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleFacilityToggle = toggleIn(setSelectedFacilities);
+  const handleRuleToggle = toggleIn(setSelectedRules);
 
-  // Fungsi untuk menangani checkbox fasilitas
-  const handleFacilityToggle = (fasilitas) => {
-    setSelectedFacilities(prev => 
-      prev.includes(fasilitas) 
-        ? prev.filter(f => f !== fasilitas) 
-        : [...prev, fasilitas]
-    );
-  };
-
-  // Fungsi untuk menangani checkbox peraturan
-  const handleRuleToggle = (rule) => {
-    setSelectedRules(prev => 
-      prev.includes(rule) 
-        ? prev.filter(r => r !== rule) 
-        : [...prev, rule]
-    );
-  };
-
-  // Fungsi untuk menangani upload foto (additive — tidak menimpa foto lama)
+  // Foto baru ditambahkan, tidak menimpa foto lama
+  const addPhotos = (files) => setPhotos((prev) => [...prev, ...files.map((file) => ({
+    id: `new-${Date.now()}-${Math.random()}`, previewUrl: URL.createObjectURL(file), isExisting: false, file,
+  }))]);
   const handlePhotoChange = (e) => {
-    const newFiles = Array.from(e.target.files);
-    const newEntries = newFiles.map((file) => ({
-      id: `new-${Date.now()}-${Math.random()}`,
-      previewUrl: URL.createObjectURL(file),
-      isExisting: false,
-      file,
-    }));
-    setPhotos(prev => [...prev, ...newEntries]);
-    // Reset input value agar file yang sama bisa dipilih lagi
-    e.target.value = '';
+    addPhotos(Array.from(e.target.files));
+    e.target.value = ''; // supaya file yang sama bisa dipilih lagi
   };
-
-  // Fungsi untuk drop foto (additive)
   const handlePhotoDrop = (e) => {
     e.preventDefault();
-    const droppedFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-    const newEntries = droppedFiles.map((file) => ({
-      id: `new-${Date.now()}-${Math.random()}`,
-      previewUrl: URL.createObjectURL(file),
-      isExisting: false,
-      file,
-    }));
-    setPhotos(prev => [...prev, ...newEntries]);
+    addPhotos(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/')));
   };
 
   // Fungsi untuk hapus foto satu per satu
@@ -515,70 +420,31 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
   const doUploadSubmit = async () => {
     setIsUploading(true);
 
-    const formDataObj = new FormData();
-    formDataObj.append('kos_name', formData.kos_name);
-    formDataObj.append('gender_type', formData.gender_type);
-    formDataObj.append('city', formData.city);
-    formDataObj.append('address', formData.address);
-    formDataObj.append('description', formData.description);
-    formDataObj.append('latitude', formData.latitude ?? '');
-    formDataObj.append('longitude', formData.longitude ?? '');
-    formDataObj.append('whatsapp_contact', formData.whatsapp_contact);
+    const body = new FormData();
+    ['kos_name', 'gender_type', 'city', 'address', 'description', 'whatsapp_contact'].forEach((k) => body.append(k, formData[k]));
+    body.append('latitude', formData.latitude ?? '');
+    body.append('longitude', formData.longitude ?? '');
+    body.append('facilities', JSON.stringify(selectedFacilities));
+    body.append('rules', JSON.stringify(selectedRules));
+    // Hanya foto baru; foto lama sudah ada di server
+    photos.filter((p) => !p.isExisting && p.file).forEach((p) => body.append('images[]', p.file));
 
-    formDataObj.append('facilities', JSON.stringify(selectedFacilities));
-    formDataObj.append('rules', JSON.stringify(selectedRules));
-
-    // Masukkan foto baru saja (bukan foto existing yang sudah ada di server)
-    const newPhotos = photos.filter(p => !p.isExisting && p.file);
-    if (newPhotos.length > 0) {
-      newPhotos.forEach((p) => {
-        formDataObj.append('images[]', p.file);
-      });
-    }
-
-    // 🔥 TRIK LARAVEL: Jika sedang edit, sisipkan _method PUT
     if (isEditing) {
-      formDataObj.append('_method', 'PUT');
+      body.append('_method', 'PUT'); // Laravel tidak membaca FormData di request PUT asli, jadi tetap POST
     } else {
-      // Tipe kamar kos baru ikut dikirim; saat edit, tipe kamar disimpan langsung oleh RoomTypeEditor
-      formDataObj.append('room_types', JSON.stringify(roomTypes.map(r => ({
+      // Saat edit, tipe kamar disimpan langsung oleh RoomTypeEditor
+      body.append('room_types', JSON.stringify(roomTypes.map((r) => ({
         name: r.name, price: r.price, total_unit: r.total_unit, available_unit: r.available_unit,
-        facilities: r.facilities.map(f => f.facility_id),
+        facilities: r.facilities.map((f) => f.facility_id),
       }))));
     }
 
-    const token = localStorage.getItem('token');
-    
-    // Tentukan URL tujuan: Ke API '/kos' atau '/kos/{id}'
-    const apiUrl = isEditing 
-      ? `${API_BASE}/kos/${editingId}` 
-      : `${API_BASE}/kos`;
-
     try {
-      // Metode Fetch SELALU 'POST' karena kita pakai FormData
-      const response = await fetch(apiUrl, {
-        method: 'POST', 
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}` 
-        },
-        body: formDataObj,
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Gagal menyimpan data properti.');
-      }
-
+      await request(isEditing ? `/kos/${editingId}` : '/kos', { method: 'POST', body });
       alert(isEditing ? 'Sukses! Properti kos berhasil diperbarui.' : 'Sukses! Properti kos Anda berhasil dipublikasikan.');
-      
-      // Bersihkan state dan kembali ke mode normal
-      handleCancelEdit(); 
-
-    } catch (error) {
-      console.error(error);
-      alert(error.message);
+      handleCancelEdit();
+    } catch (err) {
+      alert(err.message);
     } finally {
       setIsUploading(false);
     }
@@ -595,27 +461,10 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
   // ────────────────────────────────────────────────────────────────────────
 
   const fetchAllReviews = useCallback(async (kosList) => {
-    if (!kosList || kosList.length === 0) { setReviewsLoading(false); return; }
     setReviewsLoading(true);
-    const token = localStorage.getItem('token');
-    try {
-      const results = await Promise.all(
-        kosList.map(kos =>
-          fetch(`${API_BASE}/kos/${kos.kos_id}/reviews`, {
-            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-          })
-            .then(r => r.json())
-            .then(data => (data.success ? (data.data || []).map(rv => ({ ...rv, _kos_name: kos.kos_name, _kos_id: kos.kos_id })) : []))
-            .catch(() => [])
-        )
-      );
-      const merged = results.flat().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-      setAllReviews(merged);
-    } catch (err) {
-      console.error('Gagal memuat review:', err);
-    } finally {
-      setReviewsLoading(false);
-    }
+    const results = await Promise.all(kosList.map(reviewsOf));
+    setAllReviews(results.flat().sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
+    setReviewsLoading(false);
   }, []);
 
   // Tab review: muat daftar kos dulu kalau belum ada; ulasannya dimuat efek di bawah begitu daftarnya terisi
@@ -624,21 +473,9 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
     if (activeTab !== 'review' || hasKosList) return;
     const loadKosList = async () => {
       setReviewsLoading(true);
-      const token = localStorage.getItem('token');
-      try {
-        const res = await fetch(`${API_BASE}/my-kos`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        });
-        const data = await res.json();
-        if (data.success && data.data.length > 0) {
-          setMyKosList(data.data);
-        } else {
-          setReviewsLoading(false);
-        }
-      } catch (err) {
-        console.error(err);
-        setReviewsLoading(false);
-      }
+      const list = await request('/my-kos').then((r) => r.data, () => []);
+      if (list.length > 0) setMyKosList(list);
+      else setReviewsLoading(false);
     };
     loadKosList();
   }, [activeTab, hasKosList]);
@@ -651,54 +488,24 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
     if (!replyText.trim()) return;
     setReplySubmitting(true);
     setReplyError('');
-    const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`${API_BASE}/reviews/${reviewid}/reply`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ owner_reply: replyText }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setReplyTarget(null);
-        setReplyText('');
-        setAllReviews(prev =>
-          prev.map(rv =>
-            rv.reviewid === reviewid
-              ? { ...rv, owner_reply: data.data.owner_reply, owner_replied_at: data.data.owner_replied_at }
-              : rv
-          )
-        );
-      } else {
-        setReplyError(data.message || 'Gagal mengirim balasan.');
-      }
-    } catch {
-      setReplyError('Gagal menghubungi server.');
+      const { data } = await request(`/reviews/${reviewid}/reply`, { method: 'POST', body: { owner_reply: replyText } });
+      setReplyTarget(null);
+      setReplyText('');
+      setAllReviews((prev) => prev.map((rv) => (rv.reviewid === reviewid
+        ? { ...rv, owner_reply: data.owner_reply, owner_replied_at: data.owner_replied_at }
+        : rv)));
+    } catch (err) {
+      setReplyError(err.message);
     } finally {
       setReplySubmitting(false);
     }
   };
 
-  // ── State: Confirmation Modal ──────────────────────────────────────────────
   const [confirmModal, setConfirmModal] = useState(null); // { message, onConfirm }
-  // ────────────────────────────────────────────────────────────────────────────
-
-  const showConfirm = (message, onConfirm) => {
-    setConfirmModal({ message, onConfirm });
-  };
-
-  const handleConfirmYes = () => {
-    if (confirmModal?.onConfirm) confirmModal.onConfirm();
-    setConfirmModal(null);
-  };
-
-  const handleConfirmNo = () => {
-    setConfirmModal(null);
-  };
+  const showConfirm = (message, onConfirm) => setConfirmModal({ message, onConfirm });
+  const handleConfirmYes = () => { confirmModal?.onConfirm?.(); setConfirmModal(null); };
+  const handleConfirmNo = () => setConfirmModal(null);
 
   // ── State: Dashboard ────────────────────────────────────────────────────
   const [dashboardStats, setDashboardStats] = useState(null);
@@ -708,44 +515,23 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
 
   const fetchDashboard = useCallback(async () => {
     setDashboardLoading(true);
-    const token = localStorage.getItem('token');
     try {
-      const [kosRes, leadsRes, viewsRes] = await Promise.all([
-        fetch(`${API_BASE}/my-kos`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        }),
-        fetch(`${API_BASE}/dashboard/leads`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        }),
-        fetch(`${API_BASE}/dashboard/views`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-        }),
-      ]);
-
-      const [kosData, leadsData, viewsData] = await Promise.all([
-        kosRes.json(), leadsRes.json(), viewsRes.json(),
-      ]);
+      // Bagian yang gagal dihitung kosong supaya dashboard tetap tampil
+      const [kosData, leadsData, viewsData] = await Promise.all(
+        ['/my-kos', '/dashboard/leads', '/dashboard/views'].map((p) => request(p).catch(() => ({}))),
+      );
+      const kosList = kosData.data ?? [];
+      const leads = leadsData.data ?? [];
 
       // Ambil semua review dari semua kos untuk hitung rating & total
       let totalReviews = 0;
       let totalRating = 0;
       let activity = [];
 
-      if (kosData.success && kosData.data.length > 0) {
-        setMyKosList((prev) => (prev.length === 0 ? kosData.data : prev));
+      if (kosList.length > 0) {
+        setMyKosList((prev) => (prev.length === 0 ? kosList : prev));
 
-        const reviewResults = await Promise.all(
-          kosData.data.map(kos =>
-            fetch(`${API_BASE}/kos/${kos.kos_id}/reviews`, {
-              headers: { Accept: 'application/json' },
-            })
-              .then(r => r.json())
-              .then(d => (d.success ? (d.data || []).map(rv => ({ ...rv, _kos_name: kos.kos_name, _kos_id: kos.kos_id })) : []))
-              .catch(() => [])
-          )
-        );
-
-        const allRv = reviewResults.flat();
+        const allRv = (await Promise.all(kosList.map(reviewsOf))).flat();
         totalReviews = allRv.length;
         totalRating = allRv.length > 0
           ? allRv.reduce((s, r) => s + parseFloat(r.rating), 0) / allRv.length
@@ -763,7 +549,7 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
           hasReply: !!rv.owner_reply,
         }));
 
-        const leadItems = (leadsData.success ? leadsData.data : []).map(lead => ({
+        const leadItems = leads.map(lead => ({
           type: 'lead',
           label: 'Leads Baru',
           description: `${lead.user?.user_name || 'Seseorang'} tertarik pada ${lead.kos_name}`,
@@ -776,14 +562,13 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
       }
 
       setDashboardStats({
-        pengunjung: viewsData.success ? viewsData.total : 0,
-        leads: (leadsData.success ? leadsData.total : 0) + (viewsData.success ? viewsData.total : 0) + totalReviews,
+        pengunjung: viewsData.total ?? 0,
+        leads: (leadsData.total ?? 0) + (viewsData.total ?? 0) + totalReviews,
         rating: totalRating > 0 ? totalRating.toFixed(1) : '—',
         review: totalReviews,
       });
       setRecentActivity(activity);
-    } catch (err) {
-      console.error('Gagal memuat dashboard:', err);
+    } catch {
       setDashboardStats({ pengunjung: 0, leads: 0, rating: '—', review: 0 });
     } finally {
       setDashboardLoading(false);

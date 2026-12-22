@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import HomeHeader from '../components/HomeHeader';
 import HomeFooter from '../components/HomeFooter';
-import { CART_MIN_MONTHS, CART_MAX_MONTHS } from '../lib/cartApi';
+import { CART_MIN_MONTHS, CART_MAX_MONTHS, request } from '../lib/cartApi';
+import { readUser } from '../lib/user';
 import BgHero from '../assets/landing kosfinder 1.svg'; 
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 // Foto hero bergantian. Foto Unsplash memakai Unsplash License (gratis, atribusi tidak wajib tapi tetap ditampilkan).
 const unsplash = (id) => `https://images.unsplash.com/photo-${id}?w=1920&q=75&auto=format&fit=crop`;
@@ -242,7 +242,7 @@ export default function Home({ onNavigate }) {
   const [facilities, setFacilities] = useState([]);
 
   // STATE AUTENTIKASI
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn] = useState(() => !!readUser());
 
   const [listFasilitas, setListFasilitas] = useState([]);
 
@@ -303,27 +303,13 @@ export default function Home({ onNavigate }) {
     window.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  // EFFECT FETCH KOS & CEK LOGIN
   useEffect(() => {
-    // 1. Cek Token Login
-    const token = localStorage.getItem('token');
-    const userStr = localStorage.getItem('user');
-
-    if (token && userStr) {
-      setIsLoggedIn(true);
-    }
-
-    // 2. Fetch Data Kos dan Fasilitas sekaligus
-    const headers = { 'Accept': 'application/json' };
-    Promise.all([
-      fetch(`${API_BASE}/kos`, { headers }).then(r => r.json()),
-      fetch(`${API_BASE}/facilities`, { headers }).then(r => r.json()),
-    ])
-      .then(([kosData, facData]) => {
-        if (kosData.success)  setKosList(kosData.data);
-        if (facData.success)  setListFasilitas(facData.data);
+    Promise.all([request('/kos', { guest: true }), request('/facilities', { guest: true })])
+      .then(([kos, facilities]) => {
+        setKosList(kos.data);
+        setListFasilitas(facilities.data);
       })
-      .catch((error) => console.error('Gagal mengambil data:', error))
+      .catch(() => {}) // gagal → daftar kosong
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -725,7 +711,7 @@ export default function Home({ onNavigate }) {
 
               <div className="relative max-w-xl">
                 <h2 id="judul-daftar" className="font-poppins text-3xl md:text-[2.75rem] font-semibold tracking-tight leading-[1.1]">
-                  Punya akun, urusan kos jadi lebih cepat.
+                  Cari, simpan, pesan. Semua dari satu akun.
                 </h2>
                 <ul className="mt-6 space-y-3 text-white/90">
                   {[
@@ -739,25 +725,13 @@ export default function Home({ onNavigate }) {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('register')}
-                    className="min-h-12 px-7 rounded-full bg-white text-blue-700 font-semibold hover:bg-yellow-300 hover:text-gray-900 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-600"
-                  >
-                    Daftar gratis
-                  </button>
-                  <p className="text-white/85 text-sm">
-                    Sudah punya akun?{' '}
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('login')}
-                      className="font-semibold text-white underline underline-offset-4 cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                      Masuk
-                    </button>
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('register')}
+                  className="mt-8 min-h-12 px-7 rounded-full bg-white text-blue-700 font-semibold hover:bg-yellow-300 hover:text-gray-900 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-600"
+                >
+                  Daftar gratis
+                </button>
               </div>
             </div>
           </section>

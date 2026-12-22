@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import LogoKosfinder from '../../assets/Logo-Kosfinder.svg';
+import { request } from '../../lib/cartApi';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2';
 
@@ -257,35 +257,14 @@ export function AdminNavbar({ current, onNavigate }) {
 
   // ─── Fetch admin info ──
   useEffect(() => {
-    const fetchAdmin = async () => {
-      try {
-        const res = await fetch(`${API_BASE}/user`, {
-          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setAdminUser(data);
-        }
-      } catch {
-        // Nama admin di header hanya pelengkap; halaman tetap jalan tanpa itu
-      }
-    };
-    fetchAdmin();
+    // Nama admin di header hanya pelengkap; halaman tetap jalan tanpa itu
+    request('/user').then(setAdminUser).catch(() => {});
   }, []);
 
   // ─── Logout ──
   const handleLogout = async () => {
-    try {
-      await fetch(`${API_BASE}/logout`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-          Accept: 'application/json',
-        },
-      });
-    } catch {
-      // Server tidak terjangkau: sesi lokal tetap dibersihkan di bawah
-    }
+    // Server menolak atau tidak terjangkau: sesi lokal tetap dibersihkan di bawah
+    await request('/logout', { method: 'POST' }).catch(() => {});
     // Bersihkan seluruh sesi
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -390,14 +369,7 @@ export default function DashboardAdmin({ onNavigate }) {
   const fetchUsers = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/admin/verifications`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-          Accept: 'application/json',
-        },
-      });
-      if (!res.ok) throw new Error('Gagal memuat data');
-      const data = await res.json();
+      const data = await request('/admin/verifications');
       setUsers(data.data || data);
     } catch (err) {
       setToast({ message: 'Gagal memuat data pengguna: ' + err.message, type: 'error' });
@@ -408,47 +380,18 @@ export default function DashboardAdmin({ onNavigate }) {
 
   useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
-  // ─── Approve ──
-  const handleApprove = async (user) => {
+  // ─── Setujui / tolak ──
+  const decide = async (user, action) => {
     setProcessing(p => ({ ...p, [user.user_id]: true }));
     setConfirm(null);
     try {
-      const res = await fetch(`${API_BASE}/admin/verifications/${user.user_id}/approve`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-          Accept: 'application/json',
-        },
-      });
-      if (!res.ok) throw new Error('Gagal memverifikasi');
-      setUsers(prev => prev.map(u =>
-        u.user_id === user.user_id ? { ...u, verification_status: 'approved', role: 'pemilik' } : u
-      ));
-      showToast(`${user.user_name} berhasil diverifikasi sebagai Pemilik Kos!`, 'success');
-    } catch (err) {
-      showToast('Error: ' + err.message, 'error');
-    } finally {
-      setProcessing(p => { const n = { ...p }; delete n[user.user_id]; return n; });
-    }
-  };
-
-  // ─── Reject ──
-  const handleReject = async (user) => {
-    setProcessing(p => ({ ...p, [user.user_id]: true }));
-    setConfirm(null);
-    try {
-      const res = await fetch(`${API_BASE}/admin/verifications/${user.user_id}/reject`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-          Accept: 'application/json',
-        },
-      });
-      if (!res.ok) throw new Error('Gagal menolak verifikasi');
-      setUsers(prev => prev.map(u =>
-        u.user_id === user.user_id ? { ...u, verification_status: 'rejected' } : u
-      ));
-      showToast(`Pengajuan ${user.user_name} telah ditolak.`, 'warning');
+      await request(`/admin/verifications/${user.user_id}/${action}`, { method: 'POST' });
+      const approved = action === 'approve';
+      setUsers(prev => prev.map(u => (u.user_id === user.user_id
+        ? { ...u, verification_status: approved ? 'approved' : 'rejected', ...(approved && { role: 'pemilik' }) }
+        : u)));
+      if (approved) showToast(`${user.user_name} berhasil diverifikasi sebagai Pemilik Kos!`, 'success');
+      else showToast(`Pengajuan ${user.user_name} telah ditolak.`, 'warning');
     } catch (err) {
       showToast('Error: ' + err.message, 'error');
     } finally {
@@ -579,7 +522,7 @@ export default function DashboardAdmin({ onNavigate }) {
                 title="Verifikasi pengguna"
                 message={`Setujui pengajuan dari ${confirm.user.user_name} dan ubah role menjadi Pemilik Kos?`}
                 confirmLabel="Verifikasi"
-                onConfirm={() => handleApprove(confirm.user)}
+                onConfirm={() => decide(confirm.user, 'approve')}
                 onCancel={() => setConfirm(null)}
               />
             : <ConfirmModal
@@ -587,7 +530,7 @@ export default function DashboardAdmin({ onNavigate }) {
                 message={`Tolak pengajuan verifikasi dari ${confirm.user.user_name}? Pengguna bisa mengajukan ulang.`}
                 confirmLabel="Tolak"
                 danger
-                onConfirm={() => handleReject(confirm.user)}
+                onConfirm={() => decide(confirm.user, 'reject')}
                 onCancel={() => setConfirm(null)}
               />
       )}

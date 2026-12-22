@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import RequiredMark from '../components/RequiredMark';
 import SiteHeader from '../components/SiteHeader';
+import { request } from '../lib/cartApi';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 // ─── ICONS ───────────────────────────────────────────────────────────────────
 const Icon = ({ d, size = 20 }) => (
@@ -229,10 +229,8 @@ export default function Profil({ onNavigateBack, onNavigate }) {
       if (u.avatar_url) setAvatarUrl(u.avatar_url);
     }
     // Rekening tidak ada di data login lama; ambil hanya field rekening dari server
-    fetch(`${API_BASE}/user`, { headers: { Authorization: `Bearer ${localStorage.getItem('token')}`, Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : null))
+    request('/user')
       .then((fresh) => {
-        if (!fresh) return;
         const bank = Object.fromEntries(['bank_name', 'bank_account_number', 'bank_account_name', 'bank_updated_at'].map((k) => [k, fresh[k] ?? null]));
         setUser((prev) => {
           if (!prev) return prev;
@@ -244,19 +242,16 @@ export default function Profil({ onNavigateBack, onNavigate }) {
       .catch(() => {});
   }, []);
 
+  const saveUser = (upd) => { setUser(upd); localStorage.setItem('user', JSON.stringify(upd)); };
+
   // ── Avatar ──
   const handleAvatarChange = async (file) => {
     setAvatarUrl(URL.createObjectURL(file));
     setIsAvatarUploading(true);
     const fd = new FormData(); fd.append('avatar', file);
     try {
-      const r = await fetch(`${API_BASE}/update-avatar`, {
-        method:'POST', headers:{ Authorization:`Bearer ${localStorage.getItem('token')}`, Accept:'application/json' }, body:fd
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.message);
-      const upd = { ...user, avatar_url: d.avatar_url };
-      setUser(upd); localStorage.setItem('user', JSON.stringify(upd));
+      const d = await request('/update-avatar', { method: 'POST', body: fd });
+      saveUser({ ...user, avatar_url: d.avatar_url });
       showToast('Foto profil berhasil diperbarui.');
     } catch (e) { showToast(e.message, 'error'); }
     finally { setIsAvatarUploading(false); }
@@ -276,46 +271,21 @@ export default function Profil({ onNavigateBack, onNavigate }) {
         return showToast('Format nomor tidak valid. Gunakan 08xx atau 62xx.', 'error');
       }
 
-      // Cek duplikasi nomor ke server
+      // Cek duplikasi nomor. Kalau pengecekan gagal, lanjut simpan dan biarkan server yang memvalidasi.
       setIsSaving(true);
       try {
-        const checkRes = await fetch(`${API_BASE}/check-phone`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify({ phone_whatsapp: newPhone }),
-        });
-        const checkData = await checkRes.json();
-        if (!checkRes.ok) throw new Error(checkData.message);
-        if (checkData.exists) {
-          setIsSaving(false);
-          return showToast('Nomor WhatsApp sudah digunakan oleh akun lain.', 'error');
-        }
+        const check = await request('/check-phone', { method: 'POST', body: { phone_whatsapp: newPhone } });
+        if (check.exists) throw new Error('Nomor WhatsApp sudah digunakan oleh akun lain.');
       } catch (e) {
         setIsSaving(false);
-        // Jika endpoint check-phone tidak tersedia, lanjutkan dan biarkan server menolak saat save
-        if (!e.message.includes('already') && !e.message.includes('sudah')) {
-          // Lanjut ke proses simpan, biarkan server validasi
-        } else {
-          return showToast(e.message, 'error');
-        }
+        if (e.message.includes('already') || e.message.includes('sudah')) return showToast(e.message, 'error');
       }
     }
 
     setIsSaving(true);
     try {
-      const r = await fetch(`${API_BASE}/update-profile`, {
-        method:'PUT',
-        headers:{ Authorization:`Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json', Accept:'application/json' },
-        body: JSON.stringify(editForm)
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.message);
-      const upd = { ...user, ...editForm };
-      setUser(upd); localStorage.setItem('user', JSON.stringify(upd));
+      await request('/update-profile', { method: 'PUT', body: editForm });
+      saveUser({ ...user, ...editForm });
       setIsEditMode(false);
       showToast('Profil berhasil diperbarui.');
     } catch (e) {
@@ -337,13 +307,7 @@ export default function Profil({ onNavigateBack, onNavigate }) {
     if (passForm.new_password !== passForm.confirm_password) return showToast('Konfirmasi password tidak cocok.', 'error');
     setIsSavingPass(true);
     try {
-      const r = await fetch(`${API_BASE}/change-password`, {
-        method:'PUT',
-        headers:{ Authorization:`Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json', Accept:'application/json' },
-        body: JSON.stringify({ current_password: passForm.current_password, new_password: passForm.new_password })
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.message);
+      await request('/change-password', { method: 'PUT', body: { current_password: passForm.current_password, new_password: passForm.new_password } });
       setPassForm({ current_password:'', new_password:'', confirm_password:'' });
       setIsPassMode(false);
       showToast('Password berhasil diubah.');
@@ -359,12 +323,7 @@ export default function Profil({ onNavigateBack, onNavigate }) {
     const fd = new FormData(); fd.append('ktp_image', ktpFile); fd.append('selfie_image', selfieFile);
     Object.entries(bankForm).forEach(([k, v]) => fd.append(k, v.trim()));
     try {
-      const r = await fetch(`${API_BASE}/upgrade-account`, {
-        method:'POST', headers:{ Authorization:`Bearer ${localStorage.getItem('token')}`, Accept:'application/json' }, body:fd
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.message);
-      setUser(d.user); localStorage.setItem('user', JSON.stringify(d.user));
+      saveUser((await request('/upgrade-account', { method: 'POST', body: fd })).user);
       setIsUpgradeMode(false);
       showToast('Dokumen terkirim! Verifikasi 1×24 jam.');
     } catch (e) { showToast(e.message, 'error'); }
@@ -383,15 +342,8 @@ export default function Profil({ onNavigateBack, onNavigate }) {
     if (!bankComplete(bankForm)) return showToast('Lengkapi rekening pencairan. Nomor rekening 5–30 digit angka.', 'error');
     setIsSavingBank(true);
     try {
-      const r = await fetch(`${API_BASE}/bank-account`, {
-        method:'PUT',
-        headers:{ Authorization:`Bearer ${localStorage.getItem('token')}`, 'Content-Type':'application/json', Accept:'application/json' },
-        body: JSON.stringify(Object.fromEntries(Object.entries(bankForm).map(([k, v]) => [k, v.trim()]))),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.message);
-      const upd = { ...user, ...d.data };
-      setUser(upd); localStorage.setItem('user', JSON.stringify(upd));
+      const body = Object.fromEntries(Object.entries(bankForm).map(([k, v]) => [k, v.trim()]));
+      saveUser({ ...user, ...(await request('/bank-account', { method: 'PUT', body })).data });
       setIsBankMode(false);
       showToast('Rekening pencairan disimpan.');
     } catch (e) { showToast(e.message, 'error'); }
