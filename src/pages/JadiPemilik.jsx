@@ -87,9 +87,9 @@ function BenefitPreview({ step }) {
   );
   return (
     <div className={`${card} space-y-2.5`}>
-      <p className="font-poppins text-sm font-semibold text-gray-900">WhatsApp</p>
+      <p className="font-poppins text-sm font-semibold text-gray-900">Chat KosFinder+</p>
       <p className="max-w-[85%] rounded-2xl rounded-tl-md bg-gray-100 px-3 py-2 text-xs text-gray-800">Halo kak, kamar standarnya masih ada? Boleh survei hari Sabtu?</p>
-      <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-md bg-green-100 px-3 py-2 text-xs text-gray-800">Masih ada 3 kamar kosong. Boleh, Sabtu jam 10 ya 🙂</p>
+      <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-md bg-blue-600 px-3 py-2 text-xs text-white">Masih ada 3 kamar kosong. Boleh, Sabtu jam 10 ya 🙂</p>
       <p className="max-w-[60%] rounded-2xl rounded-tl-md bg-gray-100 px-3 py-2 text-xs text-gray-800">Siap, terima kasih!</p>
     </div>
   );

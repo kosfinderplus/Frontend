@@ -12,6 +12,7 @@ import KelolaKos from './pages/KelolaKos';
 import Riwayat from './pages/Riwayat';
 import Keranjang from './pages/Keranjang';
 import PesananSaya from './pages/PesananSaya';
+import Chat from './pages/Chat';
 import JadiPemilik from './pages/JadiPemilik';
 import ManageOrders from './pages/Admin/ManageOrders';
 import DashboardAdminVerifikasi, { AdminNavbar } from './pages/Admin/DashboardAdmin';
@@ -41,16 +42,17 @@ const PAGE_GUARDS = {
   'keranjang':        ['pencari', 'admin'], // pemilik tidak bisa memesan kos
   'pesanan':          ['pencari', 'admin'], // pemilik melihat pesanan masuk di Dashboard pengelola
   'profil':           ['pencari', 'pemilik', 'admin'],
+  'chat':             ['pencari', 'pemilik', 'admin'],
   'pengaturan':       ['pencari', 'pemilik', 'admin'],
 };
 
 // ─── Halaman yang redirect ke login (bukan 403) saat belum login ─────────────
-const LOGIN_REQUIRED_PAGES = ['wishlist', 'riwayat', 'profil', 'pengaturan', 'keranjang', 'pesanan'];
+const LOGIN_REQUIRED_PAGES = ['wishlist', 'riwayat', 'profil', 'pengaturan', 'keranjang', 'pesanan', 'chat'];
 
 // Halaman yang dibuka dengan namanya sendiri; id lain dianggap id kos (→ detail-<id>)
 const STATIC_PAGES = new Set([
   'home', 'search', 'register', 'login', 'wishlist', 'riwayat', 'profil', 'pengaturan', 'kelola-kos',
-  'keranjang', 'pesanan', 'jadi-pemilik', 'ubah-password', 'bantuan', 'tentang', 'kebijakan', 'kredit',
+  'keranjang', 'pesanan', 'chat', 'jadi-pemilik', 'ubah-password', 'bantuan', 'tentang', 'kebijakan', 'kredit',
 ]);
 
 export default function App() {
@@ -225,6 +227,7 @@ export default function App() {
           <KelolaKos 
             onNavigateBack={() => navigateTo('home')} 
             onNavigateProfil={() => navigateTo('profil')}
+            onNavigateChat={() => navigateTo('chat')}
           />
         );
 
@@ -254,6 +257,9 @@ export default function App() {
         return getUserRole() === 'pemilik'
           ? <PesananSaya onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />
           : <Keranjang key="pesanan" initialTab="pesanan" onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />;
+
+      case 'chat':
+        return <Chat key={searchParams?.chatId || 'chat'} initialChatId={searchParams?.chatId} onNavigate={handleHomeNavigate} />;
 
       case 'pesanan-admin':
         return (

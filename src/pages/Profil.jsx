@@ -435,7 +435,7 @@ export default function Profil({ onNavigateBack, onNavigate }) {
             <div className="flex flex-col gap-5">
               {isEditMode && (
                 <Card active>
-                  <SectionHeader title="Edit data diri" desc="Nama dan nomor WhatsApp dipakai pemilik kos untuk menghubungimu." onClose={() => setIsEditMode(false)} />
+                  <SectionHeader title="Edit data diri" desc="Nama dan foto profilmu tampil di chat dengan pemilik kos." onClose={() => setIsEditMode(false)} />
                   <Field required label="Nama pengguna" icon={IC.user} value={editForm.user_name}
                     onChange={e => setEditForm(f => ({ ...f, user_name: e.target.value }))}
                     placeholder="Nama lengkap" />

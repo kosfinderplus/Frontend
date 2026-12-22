@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import ChatButton from '../components/ChatButton';
 import RequiredMark from '../components/RequiredMark';
 import RoomTypeEditor from '../components/RoomTypeEditor';
 import { request } from '../lib/cartApi';
@@ -225,7 +226,7 @@ function StarRating({ count = 5, max = 5, size = 'sm' }) {
   );
 }
 
-export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
+export default function KelolaKos({ onNavigateBack, onNavigateProfil, onNavigateChat }) {
   // State untuk mengontrol tab mana yang sedang aktif
   const [activeTab, setActiveTab] = useState('dashboard');
 
@@ -630,6 +631,8 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
           </span>
         </div>
 
+        <div className="flex items-center gap-3">
+        <ChatButton onClick={onNavigateChat} />
         <button 
           onClick={onNavigateBack}
           className="text-sm font-bold text-gray-500 hover:text-blue-600 transition flex items-center gap-1"
@@ -637,7 +640,7 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil }) {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
           Kembali
         </button>
-        
+        </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-8">

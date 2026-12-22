@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
 import CartButton from './CartButton';
+import ChatButton from './ChatButton';
 
 const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2';
 
@@ -73,6 +74,7 @@ export default function HomeHeader({ onNavigate, onHome = false, active }) {
                   Dashboard pengelola
                 </button>
               )}
+              <ChatButton onClick={() => onNavigate('chat')} />
               {user.role !== 'pemilik' && <CartButton onClick={() => onNavigate('keranjang')} />}
               <button onClick={() => onNavigate('pengaturan')} aria-label="Pengaturan akun" className={`w-11 h-11 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center hover:bg-blue-200 transition overflow-hidden border-2 border-white cursor-pointer ${ring}`}>
                 {user.avatar ? <img src={user.avatar} alt="" className="w-full h-full object-cover" /> : user.name.charAt(0).toUpperCase()}

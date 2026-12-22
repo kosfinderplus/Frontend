@@ -4,7 +4,7 @@ export const REQUIREMENTS = [
   { icon: 'id',     title: 'Foto KTP asli', desc: 'Foto jelas, semua tulisan terbaca.' },
   { icon: 'camera', title: 'Selfie sambil memegang KTP', desc: 'Wajah dan KTP terlihat dalam satu foto.' },
   { icon: 'bank',   title: 'Rekening bank', desc: 'Untuk pencairan uang sewa. Nama pemilik rekening harus sama dengan nama di KTP.' },
-  { icon: 'phone',  title: 'Nomor WhatsApp aktif', desc: 'Dipakai calon penyewa untuk bertanya. Atur di Profil saya.' },
+  { icon: 'phone',  title: 'Nomor WhatsApp aktif', desc: 'Untuk data akun dan dihubungi admin. Atur di Profil saya.' },
 ];
 
 export const UPGRADE_STEPS = [
@@ -14,12 +14,12 @@ export const UPGRADE_STEPS = [
   'Terima pesanan. Uang sewa QRIS dicairkan ke rekeningmu setelah penyewa check-in.',
 ];
 
-// Manfaat; hanya fitur yang memang ada (Kelola Kos, pesanan, QRIS, WhatsApp)
+// Manfaat; hanya fitur yang memang ada (Kelola Kos, pesanan, QRIS, chat)
 export const BENEFITS = [
   { icon: 'grid',  title: 'Atur kos & tipe kamar', desc: 'Foto, fasilitas, harga, dan jumlah kamar kosong.' },
   { icon: 'bed',   title: 'Terima pesanan', desc: 'Penyewa memesan dan memilih lama sewa langsung dari aplikasi.' },
   { icon: 'qr',    title: 'Pembayaran QRIS', desc: 'Uang sewa dicairkan ke rekeningmu setelah penyewa check-in.' },
-  { icon: 'users', title: 'Dihubungi calon penyewa', desc: 'Calon penyewa bisa bertanya langsung lewat WhatsApp.' },
+  { icon: 'users', title: 'Dihubungi calon penyewa', desc: 'Calon penyewa bisa bertanya lewat chat di KosFinder+.' },
 ];
 
 // Ikon garis gaya Lucide (dekoratif)

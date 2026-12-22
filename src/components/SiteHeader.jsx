@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import LogoKosfinder from '../assets/Logo-Kosfinder.svg';
 import CartButton from './CartButton';
+import ChatButton from './ChatButton';
 import { readUser } from '../lib/user';
 
 const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2';
@@ -9,7 +10,7 @@ const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focu
  * Header situs bergaya Home (navbar pil melayang). Dipakai semua halaman selain Home.
  * Avatar membuka halaman Pengaturan.
  *
- * @param {string} active  menu yang sedang aktif: 'search' | 'wishlist' | 'riwayat' | 'keranjang' | 'pesanan' | 'pengaturan'
+ * @param {string} active  menu yang sedang aktif: 'search' | 'wishlist' | 'riwayat' | 'keranjang' | 'chat' | 'pesanan' | 'pengaturan'
  */
 export default function SiteHeader({ active, onNavigate }) {
   const [user] = useState(readUser);
@@ -46,6 +47,7 @@ export default function SiteHeader({ active, onNavigate }) {
                   Dashboard pengelola
                 </button>
               )}
+              <ChatButton active={active === 'chat'} onClick={() => onNavigate('chat')} />
               {user.role !== 'pemilik' && (
                 <CartButton active={active === 'keranjang'} onClick={() => onNavigate('keranjang')} />
               )}

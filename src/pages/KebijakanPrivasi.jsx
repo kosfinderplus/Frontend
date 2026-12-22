@@ -15,7 +15,7 @@ const SECTIONS = [
      'Data listing: nama kos, alamat, titik lokasi, foto, harga, fasilitas, peraturan, dan ketersediaan kamar.',
      'Data pemesanan: kos dan tipe kamar yang dipesan, durasi sewa, tanggal masuk, kode booking, status pesanan, dan bukti pembayaran QRIS yang Anda unggah.',
      'Konten pengguna: ulasan, rating, dan foto ulasan.',
-     'Data aktivitas: kos yang Anda simpan ke wishlist, riwayat kos yang Anda lihat, isi keranjang, dan klik tombol WhatsApp.',
+     'Data aktivitas: kos yang Anda simpan ke wishlist, riwayat kos yang Anda lihat, isi keranjang, dan percakapan chat dengan pemilik atau pencari kos.',
      'Data teknis: alamat IP saat halaman kos dibuka (untuk menghitung jumlah kunjungan) dan log server.'],
   ]],
   ['Sumber Data', [
@@ -41,10 +41,10 @@ const SECTIONS = [
     'Ulasan hanya dapat diberikan oleh penyewa yang memiliki pesanan di kos tersebut. Nama akun Anda, rating, isi ulasan, dan foto ulasan ditampilkan secara publik; kode booking tidak ditampilkan. Pemilik kos dapat membalas ulasan. Pastikan konten yang Anda unggah tidak memuat Data Pribadi orang lain tanpa dasar yang sah. Kami dapat memoderasi konten untuk menjaga keamanan dan kualitas platform.',
   ]],
   ['Informasi Pemilik Kos dan Listing', [
-    'Informasi listing (nama kos, alamat, lokasi, foto, harga, fasilitas, peraturan, dan tipe kamar) beserta nomor WhatsApp pemilik ditampilkan kepada pengunjung agar pencari kos dapat menghubungi pemilik. Foto KTP, foto selfie, dan data rekening bank pemilik tidak ditampilkan kepada publik dan hanya dapat diakses oleh admin. Pemilik wajib memastikan informasi kos akurat dan berhak mengunggah foto yang diberikan.',
+    'Informasi listing (nama kos, alamat, lokasi, foto, harga, fasilitas, peraturan, dan tipe kamar) ditampilkan kepada pengunjung, bersama nama dan foto profil pemilik di halaman chat. Nomor WhatsApp pemilik tidak ditampilkan kepada publik. Foto KTP, foto selfie, dan data rekening bank pemilik tidak ditampilkan kepada publik dan hanya dapat diakses oleh admin. Pemilik wajib memastikan informasi kos akurat dan berhak mengunggah foto yang diberikan.',
   ]],
-  ['Komunikasi melalui WhatsApp', [
-    'Tombol WhatsApp membuka aplikasi WhatsApp untuk menghubungi pemilik kos secara langsung. KosFinder+ tidak menerima, menyimpan, atau membaca isi percakapan Anda; percakapan diproses sesuai kebijakan privasi WhatsApp. Jika Anda sedang masuk ke akun, kami mencatat bahwa Anda menekan tombol tersebut, dan pemilik kos dapat melihat nama akun Anda sebagai peminat kosnya.',
+  ['Chat dengan Pemilik Kos', [
+    'Tombol “Chat pemilik” membuka percakapan di dalam KosFinder+. Isi pesan, waktu kirim, dan status baca disimpan di server kami agar riwayat chat bisa dibuka lagi. Percakapan hanya dapat dilihat oleh Anda dan lawan bicara Anda; lawan bicara dapat melihat nama dan foto profil Anda, tetapi tidak email atau nomor WhatsApp Anda. Pemilik kos juga dapat melihat nama akun Anda sebagai peminat kosnya. Jangan mengirim data sensitif seperti password, PIN, atau kode OTP lewat chat.',
   ]],
   ['Pihak Ketiga dan Penyedia Layanan', [
     'Kami menggunakan penyedia layanan berikut untuk menjalankan platform:',
@@ -52,8 +52,7 @@ const SECTIONS = [
      'Render: server aplikasi dan basis data PostgreSQL.',
      'Cloudinary: penyimpanan foto kos, foto profil, foto ulasan, dokumen verifikasi pemilik, dan bukti pembayaran.',
      'Brevo: pengiriman email kode verifikasi.',
-     'OpenStreetMap: peta lokasi kos.',
-     'WhatsApp: komunikasi antara pencari dan pemilik kos.'],
+     'OpenStreetMap: peta lokasi kos.'],
     'Sebagian penyedia tersebut memproses data di server di luar Indonesia. Transfer Data Pribadi ke luar Indonesia dilakukan dengan memperhatikan ketentuan UU PDP.',
   ]],
   ['Cookies dan Penyimpanan di Browser', [

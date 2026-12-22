@@ -18,7 +18,7 @@ const HERO_INTERVAL_MS = 6000;
 
 const LANGKAH_SEWA = [
   { title: 'Cari kos', icon: 'search', desc: 'Ketik nama kampus atau daerah, lalu saring berdasarkan tipe kos, harga, dan fasilitas.' },
-  { title: 'Cek detailnya', icon: 'eye', desc: 'Lihat foto, tipe kamar, dan ulasan. Ada yang mau ditanyakan? Hubungi pemilik lewat WhatsApp dari halaman kos.' },
+  { title: 'Cek detailnya', icon: 'eye', desc: 'Lihat foto, tipe kamar, dan ulasan. Ada yang mau ditanyakan? Chat pemilik langsung dari halaman kos.' },
   { title: 'Pesan kamar', icon: 'bed', desc: `Pilih tipe kamar dan lama sewa ${CART_MIN_MONTHS}–${CART_MAX_MONTHS} bulan, simpan di keranjang, lalu checkout.` },
   { title: 'Bayar dengan QRIS', icon: 'qr', desc: 'Scan kode QRIS, bayar, lalu laporkan pembayaranmu sebelum batas waktu. Status sewa bisa dipantau di Pesanan Saya.' },
 ];
@@ -26,7 +26,7 @@ const LANGKAH_SEWA = [
 const FAQ = [
   { q: 'Berapa lama saya bisa menyewa?', a: `Mulai ${CART_MIN_MONTHS} sampai ${CART_MAX_MONTHS} bulan. Lama sewa dipilih saat kamu memasukkan kamar ke keranjang.` },
   { q: 'Bagaimana cara membayar?', a: 'Pembayaran memakai QRIS, jadi bisa lewat e-wallet atau mobile banking apa pun. Setelah membayar, laporkan pembayaran di halaman pesanan sebelum batas waktunya habis.' },
-  { q: 'Bisa tanya pemilik kos dulu sebelum pesan?', a: 'Bisa. Buka halaman kos yang kamu minati, lalu tekan tombol WhatsApp untuk menghubungi pemiliknya langsung.' },
+  { q: 'Bisa tanya pemilik kos dulu sebelum pesan?', a: 'Bisa. Buka halaman kos yang kamu minati, lalu tekan tombol “Chat pemilik”. Riwayat chat tersimpan dan bisa dibuka lagi dari ikon chat di bagian atas.' },
   { q: 'Kenapa harus daftar akun?', a: 'Akun dibutuhkan untuk menyimpan kos ke wishlist, melihat riwayat pencarian, dan memesan kamar.' },
 ];
 
@@ -145,7 +145,7 @@ function StepPreview({ step }) {
         ))}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <span className="h-9 rounded-full border border-gray-300 text-[11px] font-semibold text-gray-900 flex items-center justify-center">Tanya pemilik</span>
+        <span className="h-9 rounded-full border border-gray-300 text-[11px] font-semibold text-gray-900 flex items-center justify-center">Chat pemilik</span>
         <span className="h-9 rounded-full bg-blue-600 text-[11px] font-semibold text-white flex items-center justify-center">Pilih kamar</span>
       </div>
     </div>
@@ -716,7 +716,7 @@ export default function Home({ onNavigate }) {
                 <ul className="mt-6 space-y-3 text-white/90">
                   {[
                     'Simpan kos incaran ke wishlist untuk dibandingkan nanti',
-                    'Lihat lokasi lengkap dan hubungi pemilik lewat WhatsApp',
+                    'Lihat lokasi lengkap dan chat pemilik langsung di KosFinder+',
                     'Pesan kamar dan bayar dengan QRIS',
                   ].map((t) => (
                     <li key={t} className="flex items-start gap-3">
