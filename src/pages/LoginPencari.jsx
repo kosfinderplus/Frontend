@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { showPopup } from '../lib/popup';
 import { request } from '../lib/cartApi';
+import GoogleSignIn from '../components/GoogleSignIn';
 import AuthLayout, { AuthError, Spinner, authInput, authLabel, authPrimaryBtn } from '../components/AuthLayout';
 
 // Tambah prop baru: onLoginAsAdmin
@@ -9,6 +10,19 @@ const LoginPencari = ({ onNavigateBack, onNavigateToRegister, onLoginSuccess, on
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const finishLogin = (data) => {
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+
+    // Admin langsung ke dashboard tanpa popup
+    if (data.user.role === 'admin') {
+      onLoginAsAdmin?.();
+    } else {
+      showPopup('Login berhasil', `Selamat datang, ${data.user.user_name}.`);
+      onLoginSuccess?.();
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -27,16 +41,7 @@ const LoginPencari = ({ onNavigateBack, onNavigateToRegister, onLoginSuccess, on
       const data = await request('/login', { method: 'POST', guest: true, body: { email, password } })
         .catch((err) => { throw err.status ? new Error('Email atau Password yang Anda masukkan salah.') : err; });
 
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-
-      // 3. Admin langsung ke dashboard tanpa popup
-      if (data.user.role === 'admin') {
-        onLoginAsAdmin?.();
-      } else {
-        showPopup('Login berhasil', `Selamat datang kembali, ${data.user.user_name}.`);
-        onLoginSuccess?.();
-      }
+      finishLogin(data);
 
     } catch (error) {
       setErrorMessage(error.message);
@@ -45,9 +50,6 @@ const LoginPencari = ({ onNavigateBack, onNavigateToRegister, onLoginSuccess, on
     }
   };
 
-  const handleGoogleLogin = () => {
-    showPopup('Segera hadir', 'Login dengan Google masih dalam pengembangan. Untuk sementara, masuk pakai email dan password dulu ya.', 'info');
-  };
 
   return (
     <AuthLayout
@@ -92,20 +94,7 @@ const LoginPencari = ({ onNavigateBack, onNavigateToRegister, onLoginSuccess, on
         </button>
       </form>
 
-      <div className="flex items-center gap-4 my-6 text-sm text-gray-500">
-        <span className="h-px flex-1 bg-blue-100" />
-        atau
-        <span className="h-px flex-1 bg-blue-100" />
-      </div>
-
-      <button
-        type="button"
-        onClick={handleGoogleLogin}
-        className="w-full h-12 rounded-full bg-white border border-blue-100 hover:border-blue-200 hover:bg-blue-50 text-gray-800 font-medium flex items-center justify-center gap-3 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-      >
-        <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="" className="w-5 h-5" />
-        Lanjutkan dengan Google
-      </button>
+      <GoogleSignIn onSuccess={finishLogin} />
 
       <p className="mt-8 text-center text-gray-700">
         Belum punya akun?{' '}

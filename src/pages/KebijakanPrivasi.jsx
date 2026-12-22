@@ -10,7 +10,7 @@ const SECTIONS = [
   ]],
   ['Data Pribadi yang Kami Proses', [
     'Jenis data bergantung pada fitur yang Anda gunakan:',
-    ['Data akun: nama, email, nomor WhatsApp, password (disimpan dalam bentuk hash, bukan teks asli), foto profil jika Anda mengunggahnya, dan peran akun (pencari, pemilik, atau admin).',
+    ['Data akun: nama, email, nomor WhatsApp, password (disimpan dalam bentuk hash, bukan teks asli), foto profil jika Anda mengunggahnya, ID akun Google jika Anda masuk dengan Google, dan peran akun (pencari, pemilik, atau admin).',
      'Data verifikasi pemilik kos: foto KTP, foto selfie, serta nama bank, nomor rekening, dan nama pemilik rekening untuk pencairan dana sewa.',
      'Data listing: nama kos, alamat, titik lokasi, foto, harga, fasilitas, peraturan, dan ketersediaan kamar.',
      'Data pemesanan: kos dan tipe kamar yang dipesan, durasi sewa, tanggal masuk, kode booking, status pesanan, dan bukti pembayaran QRIS yang Anda unggah.',
@@ -19,7 +19,7 @@ const SECTIONS = [
      'Data teknis: alamat IP saat halaman kos dibuka (untuk menghitung jumlah kunjungan) dan log server.'],
   ]],
   ['Sumber Data', [
-    'Kami memperoleh Data Pribadi langsung dari Anda ketika membuat akun, mengisi profil, mengajukan diri sebagai pemilik kos, mengunggah listing, memesan kos, atau memberi ulasan. Data teknis dihasilkan otomatis ketika Anda mengakses website.',
+    'Kami memperoleh Data Pribadi langsung dari Anda ketika membuat akun, mengisi profil, mengajukan diri sebagai pemilik kos, mengunggah listing, memesan kos, atau memberi ulasan. Jika Anda memilih masuk dengan Google, kami menerima nama, alamat email, dan ID akun Google Anda dari Google; kami tidak menerima password Google Anda. Data teknis dihasilkan otomatis ketika Anda mengakses website.',
   ]],
   ['Tujuan Pemrosesan', [
     ['Membuat dan mengelola akun serta mengautentikasi pengguna, termasuk mengirim kode verifikasi (OTP) ke email.',
@@ -52,6 +52,7 @@ const SECTIONS = [
      'Render: server aplikasi dan basis data PostgreSQL.',
      'Cloudinary: penyimpanan foto kos, foto profil, foto ulasan, dokumen verifikasi pemilik, dan bukti pembayaran.',
      'Brevo: pengiriman email kode verifikasi.',
+     'Google: masuk dan daftar dengan akun Google.',
      'OpenStreetMap: peta lokasi kos.'],
     'Sebagian penyedia tersebut memproses data di server di luar Indonesia. Transfer Data Pribadi ke luar Indonesia dilakukan dengan memperhatikan ketentuan UU PDP.',
   ]],
@@ -92,6 +93,21 @@ export function PrivacyContent() {
             : <p key={j} className="mb-2">{b}</p>)}
         </section>
       ))}
+    </div>
+  );
+}
+
+export function PrivacyModal({ onClose, onAgree }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="privacy-title" className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl" onClick={(e) => e.stopPropagation()}>
+        <h2 id="privacy-title" className="border-b px-6 py-4 text-xl font-bold text-gray-900">Kebijakan Privasi</h2>
+        <div className="overflow-y-auto px-6 py-4"><PrivacyContent /></div>
+        <div className="flex justify-end gap-3 border-t px-6 py-4">
+          <button type="button" onClick={onClose} className="min-h-11 rounded-full px-5 text-sm font-semibold text-gray-700 hover:bg-gray-100 cursor-pointer">Tutup</button>
+          <button type="button" autoFocus onClick={() => { onAgree(); onClose(); }} className="min-h-11 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white hover:bg-blue-700 cursor-pointer">Saya setuju</button>
+        </div>
+      </div>
     </div>
   );
 }
