@@ -7,6 +7,8 @@ import { formatRupiah } from '../lib/cartApi';
 const PLACEHOLDER_IMG = 'https://placehold.co/600x400?text=KosFinder';
 const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1';
 
+const SUPPORT_LABEL = 'Pertanyaan ke KosFinder+'; // chat tanpa kos, dari kotak tanya di Home
+
 const myId = () => { try { return JSON.parse(localStorage.getItem('user'))?.user_id; } catch { return null; } };
 const time = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 const day = (iso) => new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -18,7 +20,7 @@ const listTime = (iso) => {
 
 function Avatar({ person, size = 'w-11 h-11' }) {
   return (
-    <span className={`${size} shrink-0 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center overflow-hidden`}>
+    <span className={`${size} shrink-0 rounded-full bg-amber-100 text-amber-800 font-bold flex items-center justify-center overflow-hidden`}>
       {person?.avatar_url ? <img src={person.avatar_url} alt="" className="w-full h-full object-cover" /> : (person?.user_name || '?').charAt(0).toUpperCase()}
     </span>
   );
@@ -122,18 +124,18 @@ export default function Chat({ initialChatId = null, onNavigate }) {
 
   const filtered = (chats || []).filter((c) => {
     const q = query.trim().toLowerCase();
-    return !q || c.partner.user_name.toLowerCase().includes(q) || (c.kos.kos_name || '').toLowerCase().includes(q);
+    return !q || c.partner.user_name.toLowerCase().includes(q) || (c.kos.kos_name || SUPPORT_LABEL).toLowerCase().includes(q);
   });
   const { kos, partner } = detail || {};
-  const partnerRole = partner?.role === 'pemilik' ? 'Pemilik kos' : 'Pencari kos';
+  const partnerRole = { pemilik: 'Pemilik kos', admin: 'Admin KosFinder+' }[partner?.role] || 'Pencari kos';
 
   return (
-    <div className="min-h-screen bg-blue-50 font-jakarta text-gray-900 flex flex-col">
+    <div className="h-dvh bg-blue-50 font-jakarta text-gray-900 flex flex-col overflow-hidden">
       <SiteHeader active="chat" onNavigate={onNavigate} />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-3 md:px-8 mt-6 mb-6 flex flex-col">
+      <main className="flex-1 min-h-0 w-full max-w-7xl mx-auto px-3 md:px-8 mt-4 md:mt-6 mb-3 md:mb-6 flex flex-col">
         <h1 className="sr-only">Chat</h1>
-        <div className="flex-1 min-h-0 h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-9.5rem)] bg-white rounded-[28px] border border-gray-200 overflow-hidden grid md:grid-cols-[300px_1fr] lg:grid-cols-[300px_1fr_300px]">
+        <div className="flex-1 min-h-0 bg-white rounded-[28px] border border-gray-200 overflow-hidden grid grid-rows-[minmax(0,1fr)] md:grid-cols-[300px_1fr] lg:grid-cols-[300px_1fr_300px]">
 
           {/* ── Daftar percakapan ── */}
           <section aria-label="Daftar chat" className={`flex-col min-h-0 border-r border-gray-100 ${selectedId ? 'hidden md:flex' : 'flex'}`}>
@@ -156,25 +158,25 @@ export default function Chat({ initialChatId = null, onNavigate }) {
                   <button type="button" onClick={() => onNavigate('search')} className={`mt-4 min-h-11 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold cursor-pointer ${ring}`}>Cari kos</button>
                 </div>
               )}
-              <ul>
+              <ul className="p-2 space-y-1">
                 {filtered.map((c) => {
                   const on = c.chat_id === selectedId;
                   return (
                     <li key={c.chat_id}>
                       <button type="button" onClick={() => setSelectedId(c.chat_id)} aria-current={on ? 'true' : undefined}
-                        className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors cursor-pointer border-l-4 ${on ? 'bg-blue-50 border-blue-600' : 'border-transparent hover:bg-gray-50'} ${ring}`}>
+                        className={`w-full flex items-center gap-3 px-3 py-3 text-left rounded-2xl transition-colors cursor-pointer ${on ? 'bg-amber-50 ring-1 ring-amber-300' : 'hover:bg-gray-50'} ${ring}`}>
                         <Avatar person={c.partner} />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
                             <span className="text-sm font-semibold truncate">{c.partner.user_name}</span>
                             <span className="text-[11px] text-gray-400 shrink-0">{listTime(c.last_message?.created_at)}</span>
                           </span>
-                          <span className="block text-xs text-blue-700 truncate">{c.kos.kos_name}</span>
+                          <span className="block text-xs text-blue-700 truncate">{c.kos.kos_name || SUPPORT_LABEL}</span>
                           <span className="flex items-center justify-between gap-2">
                             <span className={`text-xs truncate ${c.unread ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>
                               {c.last_message ? `${c.last_message.sender_id === me ? 'Kamu: ' : ''}${c.last_message.body}` : 'Belum ada pesan'}
                             </span>
-                            {c.unread > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">{c.unread}</span>}
+                            {c.unread > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-amber-400 text-gray-900 text-[10px] font-bold flex items-center justify-center shrink-0">{c.unread}</span>}
                           </span>
                         </span>
                       </button>
@@ -198,6 +200,7 @@ export default function Chat({ initialChatId = null, onNavigate }) {
                   {partner && <Avatar person={partner} size="w-10 h-10" />}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold truncate">{partner?.user_name || '...'}</p>
+                    {partner && !kos && <p className="text-xs text-blue-700 truncate">{SUPPORT_LABEL}</p>}
                     {kos && (
                       <button type="button" onClick={() => onNavigate(`detail-${kos.kos_id}`)} className={`block max-w-full text-xs text-blue-700 hover:underline truncate cursor-pointer rounded ${ring}`}>
                         {kos.kos_name}
@@ -219,7 +222,7 @@ export default function Chat({ initialChatId = null, onNavigate }) {
                       return (
                         <li key={m.id} className="flex flex-col">
                           {newDay && <span className="self-center my-3 px-3 py-1 rounded-full bg-white border border-gray-100 text-[11px] text-gray-500">{day(m.created_at)}</span>}
-                          <div className={`max-w-[80%] md:max-w-[70%] px-4 py-2.5 rounded-3xl text-sm whitespace-pre-wrap break-words ${mine ? 'self-end bg-blue-600 text-white rounded-br-lg' : 'self-start bg-white border border-gray-100 rounded-bl-lg'}`}>
+                          <div className={`max-w-[80%] md:max-w-[70%] px-4 py-2.5 rounded-3xl text-sm whitespace-pre-wrap break-words ${mine ? 'self-end bg-blue-600 text-white rounded-br-lg' : 'self-start bg-amber-100 text-gray-900 rounded-bl-lg'}`}>
                             {m.body}
                           </div>
                           <span className={`mt-1 text-[11px] text-gray-400 ${mine ? 'self-end' : 'self-start'}`}>{time(m.created_at)}</span>
@@ -258,18 +261,18 @@ export default function Chat({ initialChatId = null, onNavigate }) {
           {/* ── Info kos + profil lawan bicara ── */}
           <aside aria-label="Info kos dan profil" className="hidden lg:flex flex-col min-h-0 overflow-y-auto border-l border-gray-100 p-5 gap-6">
             {!kos ? (
-              <p className="text-sm text-gray-400">{selectedId ? '' : 'Info kos akan tampil di sini.'}</p>
+              <p className="text-sm text-gray-500">{!selectedId ? 'Info kos akan tampil di sini.' : partner ? 'Pertanyaan umum, tidak terkait kos tertentu.' : ''}</p>
             ) : (
               <>
                 <section>
-                  <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">Kos yang ditanyakan</h2>
-                  <img src={kos.image_url || PLACEHOLDER_IMG} alt="" className="w-full aspect-[4/3] object-cover rounded-2xl bg-blue-100" />
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-gray-700 mb-3">Kos yang ditanyakan</h2>
+                  <img src={kos.image_url || PLACEHOLDER_IMG} alt="" className="w-full aspect-[4/3] object-cover rounded-2xl bg-amber-100" />
                   <p className="mt-3 font-poppins font-bold leading-snug">{kos.kos_name}</p>
                   <p className="text-xs text-gray-500">{kos.address}, {kos.city}</p>
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                    <div className="rounded-2xl bg-blue-50 p-3"><dt className="text-gray-500">Harga mulai</dt><dd className="font-semibold">{formatRupiah(kos.price)}<span className="font-normal text-gray-500">/bln</span></dd></div>
-                    <div className="rounded-2xl bg-blue-50 p-3"><dt className="text-gray-500">Tipe</dt><dd className="font-semibold">{kos.gender_type}</dd></div>
-                    <div className="col-span-2 rounded-2xl bg-blue-50 p-3 flex items-center justify-between">
+                    <div className="rounded-2xl bg-amber-50 p-3"><dt className="text-gray-500">Harga mulai</dt><dd className="font-semibold">{formatRupiah(kos.price)}<span className="font-normal text-gray-500">/bln</span></dd></div>
+                    <div className="rounded-2xl bg-amber-50 p-3"><dt className="text-gray-500">Tipe</dt><dd className="font-semibold">{kos.gender_type}</dd></div>
+                    <div className="col-span-2 rounded-2xl bg-amber-50 p-3 flex items-center justify-between">
                       <dt className="text-gray-500">Kamar tersedia</dt>
                       <dd className={`font-semibold ${kos.available_unit > 0 && kos.status === 'aktif' ? 'text-green-700' : 'text-red-600'}`}>
                         {kos.status !== 'aktif' ? 'Tidak aktif' : kos.available_unit > 0 ? `${kos.available_unit} kamar` : 'Penuh'}
@@ -283,7 +286,7 @@ export default function Chat({ initialChatId = null, onNavigate }) {
                 </section>
 
                 <section className="border-t border-gray-100 pt-5">
-                  <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-3">{partnerRole}</h2>
+                  <h2 className="text-xs font-bold uppercase tracking-wide text-gray-700 mb-3">{partnerRole}</h2>
                   <div className="flex items-center gap-3">
                     <Avatar person={partner} size="w-14 h-14" />
                     <div className="min-w-0">

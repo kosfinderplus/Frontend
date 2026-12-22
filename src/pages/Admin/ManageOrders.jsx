@@ -47,7 +47,15 @@ function PayoutNote({ order }) {
     ready:    [`Dana ${formatRupiah(order.subtotal)} siap dicairkan admin ke rekening pemilik.`, 'text-blue-700'],
     paid_out: [`Dana ${formatRupiah(order.subtotal)} dicairkan ${formatDateTime(order.payout_at)} · ${order.payout_ref}`, 'text-green-700'],
   }[order.payout_status];
-  return text ? <p className={`mt-3 text-sm font-semibold ${text[1]}`}>{text[0]}</p> : null;
+  if (!text) return null;
+  return (
+    <p className={`mt-3 text-sm font-semibold ${text[1]}`}>
+      {text[0]}
+      {order.payout_status === 'paid_out' && order.payout_proof && (
+        <> · <a href={order.payout_proof} target="_blank" rel="noreferrer" className="underline underline-offset-2">Lihat bukti transfer</a></>
+      )}
+    </p>
+  );
 }
 
 function OrderRow({ order, isAdmin, onChanged }) {
@@ -169,13 +177,43 @@ function OrdersTab({ isAdmin }) {
   const replace = (updated) =>
     setResult((prev) => ({ ...prev, data: prev.data.map((o) => (o.id === updated.id ? updated : o)) }));
 
+  // Ringkasan semua status (dari server, tidak ikut filter).
+  // shortcut: server lama belum mengirim meta.counts → hitung dari meta.total per status (1 request per status); hapus setelah backend baru di-deploy
+  const [fallbackCounts, setFallbackCounts] = useState(null);
+  const needsFallback = !!result && !result.meta.counts;
+  useEffect(() => {
+    if (!needsFallback || fallbackCounts) return;
+    const keys = Object.keys(ORDER_STATUS);
+    Promise.all(keys.map((key) => manageApi.orders({ status: key, page: 1 }).then((r) => r.meta.total, () => 0)))
+      .then((totals) => setFallbackCounts(Object.fromEntries(keys.map((k, i) => [k, totals[i]]))));
+  }, [needsFallback, fallbackCounts]);
+  const counts = result?.meta.counts ?? fallbackCounts;
+  const countOf = (key) => (counts ? (key ? counts[key] ?? 0 : Object.values(counts).reduce((a, b) => a + b, 0)) : '–');
+  const pick = (key) => { setStatus(key); setPage(1); };
+
   return (
     <>
+      <div role="group" aria-label="Filter status pesanan" className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {[['', { label: 'Semua pesanan', style: 'bg-blue-600 text-white' }], ...Object.entries(ORDER_STATUS)].map(([key, s]) => {
+          const on = status === key;
+          return (
+            <button
+              key={key || 'all'}
+              type="button"
+              onClick={() => pick(key)}
+              aria-pressed={on}
+              className={`flex min-h-[84px] flex-col justify-between rounded-3xl border p-4 text-left transition-colors cursor-pointer ${ring} ${on ? 'border-blue-600 bg-blue-50' : 'border-blue-100 bg-white hover:border-blue-300'}`}
+            >
+              <span className={`w-fit max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.style}`}>{s.label}</span>
+              <span className="mt-2 font-poppins text-2xl font-bold tabular-nums text-gray-900">{countOf(key)}</span>
+              {key === 'pending' && result?.meta.verifying > 0 && (
+                <span className="mt-1 text-xs font-semibold text-amber-800">{result.meta.verifying} menunggu verifikasi</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
       <form onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(query.trim()); }} className="mb-6 flex flex-wrap gap-2">
-        <select aria-label="Filter status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={`${INPUT} select-pill cursor-pointer`}>
-          <option value="">Semua status</option>
-          {Object.entries(ORDER_STATUS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
-        </select>
         <input aria-label="Cari pesanan" value={query} onChange={(e) => setQuery(e.target.value)} type="search" placeholder="Kode, kos, pembeli, atau nominal" className={`${INPUT} min-w-40 flex-1`} />
         <button className={`${PRIMARY} h-12`}>Cari</button>
         <button type="button" onClick={load} aria-label="Muat ulang" title="Muat ulang" className={`${SECONDARY} flex h-12 w-12 shrink-0 items-center justify-center px-0`}>
@@ -198,6 +236,100 @@ function OrdersTab({ isAdmin }) {
         </div>
       )}
     </>
+  );
+}
+
+// Rupiah ringkas untuk sumbu grafik: Rp1,2 jt / Rp850 rb
+const compactRupiah = (v) => (v >= 1e6
+  ? `Rp${(v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt`
+  : v >= 1e3 ? `Rp${Math.round(v / 1e3)} rb` : `Rp${v}`);
+
+// Batas atas sumbu yang "bulat" (1, 2, 2.5, 5, 10 × 10^n) supaya garis bantu mudah dibaca
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const pow = 10 ** Math.floor(Math.log10(v));
+  return [1, 2, 2.5, 5, 10].map((m) => m * pow).find((m) => m >= v);
+}
+console.assert(niceMax(4_500) === 5_000 && niceMax(1_200_000) === 2_000_000 && niceMax(100) === 100, 'niceMax');
+
+const seriesLabel = (date, long = false) => {
+  const monthly = date.length === 7; // 'YYYY-MM' = per bulan
+  const d = new Date(`${monthly ? `${date}-01` : date}T00:00:00`);
+  return d.toLocaleDateString('id-ID', monthly ? { month: long ? 'long' : 'short', year: 'numeric' } : { day: 'numeric', month: long ? 'long' : 'short' });
+};
+
+/** Grafik batang pendapatan per hari/bulan. Satu seri → tanpa legenda; tabel tersedia untuk pembaca layar & detail. */
+function RevenueChart({ series }) {
+  const [hover, setHover] = useState(null);
+  const max = niceMax(Math.max(...series.map((p) => p.revenue)));
+  const total = series.reduce((s, p) => s + p.revenue, 0);
+  const monthly = series[0]?.date.length === 7;
+  const tickEvery = Math.max(1, Math.ceil(series.length / 6));
+
+  return (
+    <section className={`${CARD} mb-4 md:p-7`} aria-labelledby="judul-grafik">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h3 id="judul-grafik" className="font-poppins text-base font-semibold text-gray-900">Pendapatan {monthly ? 'per bulan' : 'per hari'}</h3>
+          <p className="mt-0.5 text-sm text-gray-600">{seriesLabel(series[0].date, true)} – {seriesLabel(series[series.length - 1].date, true)}</p>
+        </div>
+        <p className="font-poppins text-2xl font-bold tabular-nums text-gray-900">{formatRupiah(total)}</p>
+      </div>
+
+      {total === 0 ? (
+        <p className="mt-5 rounded-2xl bg-blue-50 px-4 py-10 text-center text-sm text-gray-600">Belum ada pendapatan di rentang tanggal ini.</p>
+      ) : (
+        <div className="mt-6 flex gap-3" aria-hidden="true">
+          {/* Sumbu Y: 0, setengah, maksimum */}
+          <div className="flex h-56 shrink-0 flex-col justify-between pb-6 text-right text-xs tabular-nums text-gray-500">
+            <span className="-translate-y-1/2">{compactRupiah(max)}</span>
+            <span>{compactRupiah(max / 2)}</span>
+            <span className="translate-y-1/2">Rp0</span>
+          </div>
+          <div className="relative min-w-0 flex-1">
+            <div className="pointer-events-none absolute inset-x-0 top-0 bottom-6 flex flex-col justify-between">
+              <span className="border-t border-dashed border-blue-100" />
+              <span className="border-t border-dashed border-blue-100" />
+              <span className="border-t border-gray-300" />
+            </div>
+            <div className="relative flex h-56 items-stretch pb-6" onMouseLeave={() => setHover(null)}>
+              {series.map((p, i) => (
+                <div key={p.date} className="relative flex min-w-0 flex-1 flex-col justify-end px-[1px]" onMouseEnter={() => setHover(i)}>
+                  <div
+                    className={`w-full rounded-t-[4px] transition-colors ${hover === i ? 'bg-blue-700' : 'bg-blue-600'}`}
+                    style={{ height: `${(p.revenue / max) * 100}%`, minHeight: p.revenue ? 2 : 0 }}
+                  />
+                  {i % tickEvery === 0 && (
+                    <span className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] text-gray-500">{seriesLabel(p.date)}</span>
+                  )}
+                  {hover === i && (
+                    <div className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-2xl bg-gray-900 px-3 py-2 text-xs text-white ${i > series.length / 2 ? 'right-0' : 'left-0'}`} style={{ bottom: `calc(${(p.revenue / max) * 100}% + 8px)` }}>
+                      <p className="text-white/70">{seriesLabel(p.date, true)}</p>
+                      <p className="font-semibold tabular-nums">{formatRupiah(p.revenue)}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <details className="mt-4 text-sm">
+        <summary className={`w-fit cursor-pointer rounded-full font-semibold text-blue-700 hover:underline ${ring}`}>Lihat tabel</summary>
+        <div className="mt-3 max-h-64 overflow-y-auto rounded-2xl border border-blue-100">
+          <table className="w-full text-left">
+            <caption className="sr-only">Pendapatan {monthly ? 'per bulan' : 'per hari'}</caption>
+            <thead className="sticky top-0 bg-blue-50 text-gray-700"><tr><th scope="col" className="px-4 py-2 font-semibold">{monthly ? 'Bulan' : 'Tanggal'}</th><th scope="col" className="px-4 py-2 text-right font-semibold">Pendapatan</th></tr></thead>
+            <tbody>
+              {series.map((p) => (
+                <tr key={p.date} className="border-t border-blue-50"><td className="px-4 py-2">{seriesLabel(p.date, true)}</td><td className="px-4 py-2 text-right tabular-nums">{formatRupiah(p.revenue)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
   );
 }
 
@@ -254,13 +386,21 @@ function ReportTab() {
               </div>
             ))}
           </div>
+          {report.series?.length > 0 && <RevenueChart series={report.series} />}
           <div className="grid gap-4 md:grid-cols-2">
             <section className={`${CARD} text-sm`}>
               <h3 className="mb-3 font-poppins text-base font-semibold text-gray-900">Pesanan masuk per status</h3>
               {Object.keys(report.by_status).length === 0 && <p className="text-gray-500">Belum ada pesanan.</p>}
-              {Object.entries(report.by_status).map(([key, total]) => (
-                <p key={key} className="flex justify-between border-b border-blue-50 py-2 last:border-0"><span>{ORDER_STATUS[key]?.label ?? key}</span><b>{total}</b></p>
-              ))}
+              <ul className="space-y-3">
+                {Object.entries(report.by_status).sort((a, b) => b[1] - a[1]).map(([key, total], _, rows) => (
+                  <li key={key}>
+                    <p className="flex justify-between"><span>{ORDER_STATUS[key]?.label ?? key}</span><b className="tabular-nums">{total}</b></p>
+                    <div className="mt-1.5 h-2 rounded-full bg-blue-50" aria-hidden="true">
+                      <div className="h-2 rounded-full bg-blue-600" style={{ width: `${(total / rows[0][1]) * 100}%` }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </section>
             <section className={`${CARD} text-sm`}>
               <h3 className="mb-3 font-poppins text-base font-semibold text-gray-900">Kos dengan pendapatan tertinggi</h3>
@@ -282,6 +422,7 @@ function ReportTab() {
 /** Satu pemilik: rekening, pesanan siap cair, dan form penanda transfer. */
 function PayoutCard({ group, onPaid }) {
   const [ref, setRef] = useState('');
+  const [proof, setProof] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const hasBank = !!group.bank_account_number;
@@ -292,7 +433,7 @@ function PayoutCard({ group, onPaid }) {
     setError(null);
     try {
       // Hanya pesanan yang tampil di kartu ini, supaya yang baru siap tidak ikut tertandai tanpa dicek
-      await manageApi.payout(group.owner_id, group.orders.map((o) => o.id), ref.trim());
+      await manageApi.payout(group.owner_id, group.orders.map((o) => o.id), ref.trim(), proof);
       onPaid();
     } catch (err) {
       setError(err.message);
@@ -341,7 +482,13 @@ function PayoutCard({ group, onPaid }) {
           <input value={ref} onChange={(e) => setRef(e.target.value)} required maxLength={100} disabled={!hasBank}
             placeholder="Contoh: TRF 20261219 BCA" className={INPUT} />
         </label>
-        <button disabled={!hasBank || busy || !ref.trim()}
+        <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-semibold text-gray-800">
+          <span>Screenshot bukti transfer<RequiredMark /></span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" required disabled={!hasBank}
+            onChange={(e) => setProof(e.target.files[0] ?? null)}
+            className="text-sm font-normal text-gray-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-blue-50 file:px-4 file:font-semibold file:text-blue-700 hover:file:bg-blue-100" />
+        </label>
+        <button disabled={!hasBank || busy || !ref.trim() || !proof}
           className={`${PRIMARY} h-12 self-end`}>
           {busy ? 'Menyimpan…' : 'Tandai sudah dicairkan'}
         </button>
@@ -382,7 +529,8 @@ function PayoutTab() {
         {data.history.length > 0 && <div className={`${CARD} py-2`}>
         {data.history.map((h) => (
           <p key={`${h.payout_at}-${h.payout_ref}-${h.owner_name}`} className="flex flex-wrap justify-between gap-2 border-b border-blue-50 py-3 text-sm last:border-0">
-            <span>{formatDateTime(h.payout_at)} · <b>{h.owner_name}</b> · {h.orders_count} pesanan · <span className="text-gray-500">{h.payout_ref}</span></span>
+            <span>{formatDateTime(h.payout_at)} · <b>{h.owner_name}</b> · {h.orders_count} pesanan · <span className="text-gray-500">{h.payout_ref}</span>
+              {h.payout_proof && <> · <a href={h.payout_proof} target="_blank" rel="noreferrer" className="underline underline-offset-2">Bukti</a></>}</span>
             <b className="tabular-nums">{formatRupiah(h.total)}</b>
           </p>
         ))}

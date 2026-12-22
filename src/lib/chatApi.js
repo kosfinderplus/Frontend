@@ -12,6 +12,8 @@ export const chatApi = {
   list: () => request('/chats'),
   /** Buka/buat percakapan untuk kos ini → chat_id */
   start: (kosId) => request('/chats', { method: 'POST', body: { kos_id: kosId } }).then((r) => r.data.chat_id),
+  /** Pertanyaan umum ke KosFinder+ (email + chat admin) → chat_id */
+  ask: (body) => request('/questions', { method: 'POST', body: { body } }).then((r) => r.data.chat_id),
   /** Detail + pesan setelah id `after` (polling) */
   show: (chatId, after = 0) => request(`/chats/${id(chatId)}?after=${after}`).then((r) => r.data),
   send: (chatId, body) => request(`/chats/${id(chatId)}/messages`, { method: 'POST', body: { body } }).then((r) => r.data),

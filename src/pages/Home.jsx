@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import HomeHeader from '../components/HomeHeader';
 import HomeFooter from '../components/HomeFooter';
+import TanyaKosFinder from '../components/TanyaKosFinder';
 import { CART_MIN_MONTHS, CART_MAX_MONTHS, request } from '../lib/cartApi';
 import { readUser } from '../lib/user';
 import BgHero from '../assets/landing kosfinder 1.svg'; 
@@ -672,9 +673,9 @@ export default function Home({ onNavigate }) {
           </div>
         </section>
 
-        {/* FAQ — satu kolom */}
-        <section id="faq" className="w-full max-w-3xl mx-auto px-4 md:px-8 mt-20 md:mt-28 scroll-mt-28" aria-labelledby="judul-faq">
-          <h2 id="judul-faq" className="font-poppins text-3xl md:text-[2.75rem] font-semibold tracking-tight leading-[1.1] text-center">
+        {/* FAQ + kotak tanya, selebar kartu promo di atasnya */}
+        <section id="faq" className="w-full max-w-6xl mx-auto px-4 md:px-8 mt-20 md:mt-28 scroll-mt-28" aria-labelledby="judul-faq">
+          <h2 id="judul-faq" className="font-poppins text-3xl md:text-[2.75rem] font-semibold tracking-tight leading-[1.1]">
             Frequently Asked Questions
           </h2>
           <div className="mt-10 border-t border-blue-200">
@@ -684,20 +685,11 @@ export default function Home({ onNavigate }) {
                   {q}
                   <span className="shrink-0 w-11 h-11 rounded-full bg-white flex items-center justify-center text-xl text-blue-700 transition-[transform,background-color] group-open:rotate-45 group-open:bg-yellow-400 group-open:text-gray-900 motion-reduce:transition-none" aria-hidden="true">+</span>
                 </summary>
-                <p className="pb-6 pr-14 text-gray-700 leading-relaxed">{a}</p>
+                <p className="pb-6 pr-14 max-w-3xl text-gray-700 leading-relaxed">{a}</p>
               </details>
             ))}
           </div>
-          <p className="mt-8 text-center text-gray-700">
-            Belum ketemu jawabannya?{' '}
-            <button
-              type="button"
-              onClick={() => onNavigate('bantuan')}
-              className={`font-semibold text-blue-700 underline underline-offset-4 hover:text-blue-800 cursor-pointer rounded ${ring}`}
-            >
-              Tanya KosFinder+
-            </button>
-          </p>
+          <TanyaKosFinder isLoggedIn={isLoggedIn} onNavigate={onNavigate} />
         </section>
 
         {/* Ajakan daftar — hanya untuk tamu. Biru polos supaya tidak bersaing dengan kartu promo kuning di atas */}
