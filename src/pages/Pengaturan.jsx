@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import { readUser } from '../lib/user';
+import { PEMILIK_ICONS, REQUIREMENTS, UPGRADE_STEPS } from '../lib/pemilik';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -14,6 +15,7 @@ const ICONS = {
   help:    'M12 22a10 10 0 100-20 10 10 0 000 20zM9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01',
   info:    'M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-4M12 8h.01',
   logout:  'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
+  shield:  'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
 };
 
 function Icon({ name, className = 'w-[18px] h-[18px]' }) {
@@ -46,6 +48,7 @@ const GROUPS = [
       { title: 'Wishlist', desc: 'Kos yang kamu simpan untuk dibandingkan nanti.', action: 'Lihat wishlist', to: 'wishlist' },
       { title: 'Riwayat pencarian', desc: 'Kos yang pernah kamu buka.', action: 'Lihat riwayat', to: 'riwayat' },
     ]},
+    { id: 'jadi-pemilik', label: 'Kelola kos', icon: 'home', pencariOnly: true, title: 'Kelola kos di KosFinder+', rows: [] },
     { id: 'pemilik', label: 'Kos saya', icon: 'home', owner: true, title: 'Kos saya', rows: [
       { title: 'Kelola kos', desc: 'Tambah kos, atur tipe kamar, dan proses pesanan penyewa.', action: 'Kelola kos', to: 'kelola-kos' },
     ]},
@@ -67,13 +70,41 @@ const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focu
 /** Halaman pengaturan akun, dibuka dari avatar di navbar. */
 export default function Pengaturan({ onNavigate }) {
   const user = readUser();
+  // Bisa dibuka langsung ke menu tertentu (mis. dari section "Kelola kos" di Beranda)
+  const [activeId, setActiveId] = useState(() => sessionStorage.getItem('pengaturan-tab') || 'profil');
+  useEffect(() => { sessionStorage.removeItem('pengaturan-tab'); }, []);
   const isOwner = user?.role === 'pemilik';
+  // Status verifikasi pemilik hanya ada di data user lengkap
+  const verification = (() => { try { return JSON.parse(localStorage.getItem('user'))?.verification_status ?? null; } catch { return null; } })();
+  const canUpgrade = user?.role === 'pencari';
+  const openUpgrade = () => { sessionStorage.setItem('profil-open', 'upgrade'); onNavigate('profil'); };
+
+  // Ajakan upgrade jadi pemilik (pencari saja); status menunggu ditampilkan kuning
+  const upgradeCard = canUpgrade && (verification === 'pending' ? (
+    <div className="flex items-start gap-4 rounded-2xl bg-amber-50 border border-amber-100 p-4 md:p-5">
+      <span className="w-11 h-11 shrink-0 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center"><Icon name="clock" className="w-5 h-5" /></span>
+      <div>
+        <p className="font-semibold text-gray-900">Sedang diverifikasi</p>
+        <p className="mt-0.5 text-sm text-amber-900 leading-relaxed">Dokumenmu sedang diperiksa. Harap tunggu hingga 1×24 jam.</p>
+      </div>
+    </div>
+  ) : (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl bg-blue-600 text-white p-4 md:p-5">
+      <span className="w-11 h-11 shrink-0 rounded-xl bg-white/15 flex items-center justify-center"><Icon name="shield" className="w-5 h-5" /></span>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold">Punya kos untuk disewakan?</p>
+        <p className="mt-0.5 text-sm text-blue-100 leading-relaxed">Upgrade jadi Pemilik Kos dan mulai iklankan kosmu.</p>
+      </div>
+      <button type="button" onClick={() => setActiveId('jadi-pemilik')} className="self-start sm:self-auto shrink-0 min-h-11 px-6 rounded-full bg-yellow-400 hover:bg-yellow-300 text-gray-900 text-sm font-semibold transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-blue-600">
+        Upgrade akun
+      </button>
+    </div>
+  ));
   const groups = GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((item) => (item.owner ? isOwner : true)),
+    items: g.items.filter((item) => (item.owner ? isOwner : item.pencariOnly ? user?.role === 'pencari' : true)),
   }));
   const allItems = groups.flatMap((g) => g.items);
-  const [activeId, setActiveId] = useState('profil');
   const active = allItems.find((item) => item.id === activeId) || allItems[0];
   const rows = active.rows.filter((row) => !(row.noOwner && isOwner));
 
@@ -99,7 +130,7 @@ export default function Pengaturan({ onNavigate }) {
       <main className="flex-1 w-full max-w-6xl mx-auto px-3 md:px-6 pt-8 pb-20">
         <h1 className="font-poppins text-3xl md:text-4xl font-bold tracking-tight px-1">Pengaturan</h1>
 
-        <div className="mt-6 bg-white rounded-[28px] shadow-sm md:grid md:grid-cols-[240px_minmax(0,1fr)] overflow-hidden">
+        <div className="mt-6 bg-white rounded-[28px] border border-gray-200 md:grid md:grid-cols-[240px_minmax(0,1fr)] overflow-hidden">
           {/* ── Menu kiri (desktop) / tab geser (HP) ── */}
           <nav aria-label="Menu pengaturan" className="md:border-r border-gray-100 p-3 md:p-5">
             <div className="flex items-center gap-3 px-2 pb-4 mb-2 border-b border-gray-100">
@@ -185,6 +216,53 @@ export default function Pengaturan({ onNavigate }) {
                   </button>
                 </li>
               ))}
+
+              {/* Ajakan upgrade di bawah "Data pribadi" */}
+              {active.id === 'profil' && upgradeCard && <li className="pt-2 pb-5">{upgradeCard}</li>}
+
+              {active.id === 'jadi-pemilik' && (
+                <li className="py-5">
+                  <p className="text-sm text-gray-600 leading-relaxed max-w-2xl">
+                    Upgrade akunmu jadi <strong className="font-semibold text-gray-900">Pemilik Kos</strong> untuk mengiklankan kos, mengatur tipe kamar, dan menerima pesanan penyewa.
+                  </p>
+
+                  <h3 className="mt-6 text-sm font-semibold text-gray-900">Yang perlu kamu siapkan</h3>
+                  <ul className="mt-3 grid sm:grid-cols-2 gap-3">
+                    {REQUIREMENTS.map((req) => (
+                      <li key={req.title} className="flex gap-3 rounded-2xl border border-gray-200 p-4">
+                        <span className="w-10 h-10 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PEMILIK_ICONS[req.icon]} /></svg></span>
+                        <span className="min-w-0">
+                          <span className="block text-sm font-semibold text-gray-900">{req.title}</span>
+                          <span className="block text-xs text-gray-500 mt-0.5 leading-relaxed">{req.desc}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <h3 className="mt-7 text-sm font-semibold text-gray-900">Alurnya</h3>
+                  <ol className="mt-3 space-y-3">
+                    {UPGRADE_STEPS.map((step, i) => (
+                      <li key={step} className="flex items-start gap-3 text-sm text-gray-700">
+                        <span className="w-6 h-6 shrink-0 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">{i + 1}</span>
+                        <span className="pt-0.5">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="mt-7 flex flex-col sm:flex-row sm:items-center gap-3">
+                    {verification === 'pending' ? (
+                      <p className="rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-900">Pengajuanmu sedang diverifikasi. Harap tunggu hingga 1×24 jam.</p>
+                    ) : (
+                      <>
+                        <button type="button" onClick={openUpgrade} className={`min-h-12 px-6 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer ${ring}`}>
+                          Ajukan upgrade akun
+                        </button>
+                        <p className="text-xs text-gray-500">Dokumen dienkripsi dan hanya dipakai untuk verifikasi.</p>
+                      </>
+                    )}
+                  </div>
+                </li>
+              )}
 
               {active.id === 'keamanan' && (
                 <li className="py-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">

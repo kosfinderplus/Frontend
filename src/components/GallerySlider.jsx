@@ -39,7 +39,7 @@ export default function GallerySlider({ images, alt, onOpen }) {
   );
 
   return (
-    <div role="region" aria-roledescription="carousel" aria-label="Foto kos">
+    <div role="region" aria-roledescription="carousel" aria-label="Foto kos" className={images.length > 1 ? 'lg:grid lg:grid-cols-[150px_minmax(0,1fr)] lg:gap-3' : ''}>
       <div className="relative rounded-[28px] overflow-hidden bg-blue-100">
         <div
           ref={trackRef}
@@ -83,7 +83,7 @@ export default function GallerySlider({ images, alt, onOpen }) {
       </div>
 
       {images.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin] lg:order-first lg:mt-0 lg:pb-0 lg:pr-1 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:h-[460px]">
           {images.map((src, i) => (
             <button
               type="button"
@@ -91,7 +91,7 @@ export default function GallerySlider({ images, alt, onOpen }) {
               onClick={() => goTo(i)}
               aria-label={`Tampilkan foto ${i + 1}`}
               aria-current={i === index ? 'true' : undefined}
-              className={`shrink-0 w-20 h-14 md:w-24 md:h-16 rounded-xl overflow-hidden border-2 transition cursor-pointer ${i === index ? 'border-blue-600' : 'border-transparent opacity-70 hover:opacity-100'} ${ring}`}
+              className={`shrink-0 w-20 h-14 md:w-24 md:h-16 lg:w-full lg:h-[107px] rounded-xl lg:rounded-2xl overflow-hidden border-2 transition cursor-pointer ${i === index ? 'border-blue-600' : 'border-transparent opacity-70 hover:opacity-100'} ${ring}`}
             >
               <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
             </button>

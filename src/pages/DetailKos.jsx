@@ -41,28 +41,21 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const ICON_BASE_URL = `${import.meta.env.VITE_APP_BASE_URL}/icons/`;
 const DEFAULT_ICONS = ['default-icon.svg', 'default-rule.svg', ''];
 
-function ItemBubble({ iconUrl, label, variant = 'facility' }) {
-  const borderClass = variant === 'rule'
-    ? 'border-amber-100 bg-amber-50'
-    : 'border-blue-100 bg-blue-50';
-
+function ItemBubble({ iconUrl, label }) {
   const isCustomIcon = iconUrl && !DEFAULT_ICONS.includes(iconUrl);
   const fullUrl = isCustomIcon
     ? (iconUrl.startsWith('http') ? iconUrl : `${ICON_BASE_URL}${iconUrl}`)
     : null;
 
   return (
-    <div className={`border ${borderClass} px-4 py-2 rounded-full flex items-center gap-2`}>
-      {fullUrl
-        ? <img src={fullUrl} className="w-5 h-5 object-contain flex-shrink-0" alt="" aria-hidden="true" />
-        : (
-          <svg className="w-5 h-5 flex-shrink-0 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/>
-          </svg>
-        )
-      }
-      <span className="text-sm font-medium text-gray-800">{label}</span>
-    </div>
+    <li className="flex items-center gap-3 min-w-0">
+      <span className="w-10 h-10 shrink-0 rounded-xl border border-gray-200 flex items-center justify-center" aria-hidden="true">
+        {fullUrl
+          ? <img src={fullUrl} className="w-5 h-5 object-contain" alt="" />
+          : <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" /></svg>}
+      </span>
+      <span className="text-sm font-medium text-gray-800 truncate">{label}</span>
+    </li>
   );
 }
 
@@ -77,12 +70,14 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const [userRole, setUserRole] = useState('');
   const [userId, setUserId] = useState(null);
   const [cartRoom, setCartRoom] = useState(null); // tipe kamar yang sedang dimasukkan ke keranjang
+  const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [wishlistLoading, setWishlistLoading] = useState(false);
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxStart, setLightboxStart] = useState(0);
 
   const [rating, setRating] = useState({ average: 0, total: 0 }); // ringkasan dari UlasanKos
+  const [descOpen, setDescOpen] = useState(false);
 
   const mapSectionRef = useRef(null);
 
@@ -173,6 +168,10 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
   const isActive = kos.status === 'aktif';
   const canPick = !isOwnKos && userRole !== 'pemilik' && isActive;
   const canBook = isActive && Number(kos.available_unit) > 0;
+  // Kamar terpilih; default = kamar pertama yang masih tersedia
+  const bookableRooms = roomTypes.filter((r) => r.is_active && r.available_unit > 0);
+  const selectedRoom = bookableRooms.find((r) => r.room_type_id === selectedRoomId) || bookableRooms[0] || null;
+  const minPrice = roomTypes.length ? Math.min(...roomTypes.map((r) => Number(r.price) || 0)) : Number(kos.price) || 0;
   const pickRoom = (room) => (isLoggedIn ? setCartRoom(room) : onNavigate('login'));
   const scrollToRooms = () => document.getElementById('pilih-kamar')?.scrollIntoView({ behavior: 'smooth' });
 
@@ -209,11 +208,6 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
     }
   };
 
-  const openLocation = () => {
-    if (!isLoggedIn) { onNavigate('login'); return; }
-    mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
   const contactOwner = () => {
     if (!isLoggedIn) { onNavigate('login'); return; }
     const raw = kos.whatsapp_contact || '';
@@ -244,53 +238,17 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
       <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
     </svg>
   );
-  const btnBase = `min-w-0 min-h-11 text-[13px] sm:text-sm font-semibold px-3 sm:px-4 rounded-full transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${ring}`;
-  const btnOutline = `${btnBase} bg-white border border-blue-200 text-blue-700 hover:bg-blue-50`;
-  const btnLocked = `${btnBase} bg-gray-100 border border-gray-200 text-gray-500`;
-
-  // Tombol aksi; dipakai di kartu harga (desktop) dan bar bawah (HP)
-  const actionButtons = (extra = '') => (
-    <>
-      <button
-        type="button"
-        onClick={openLocation}
-        disabled={isLoggedIn && (!kos.latitude || !kos.longitude)}
-        className={`${isLoggedIn ? btnOutline : btnLocked} ${extra}`}
-      >
-        {!isLoggedIn && lockIcon}
-        Lihat Lokasi
-      </button>
-
-      {/* Pilih kamar — disembunyikan untuk akun pemilik dan kos nonaktif (aturan sama dengan backend) */}
-      {canPick && (
-        <button
-          type="button"
-          onClick={scrollToRooms}
-          disabled={!canBook}
-          title={!canBook ? 'Kamar sedang tidak tersedia' : 'Pilih tipe kamar'}
-          className={`${btnOutline} ${extra}`}
-        >
-          <span className="truncate">{!canBook ? 'Penuh' : 'Pilih Kamar'}</span>
-        </button>
-      )}
-
-      <button
-        type="button"
-        onClick={contactOwner}
-        disabled={isLoggedIn && !kos.whatsapp_contact}
-        className={`${isLoggedIn ? `${btnBase} bg-blue-600 hover:bg-blue-700 text-white shadow-sm` : btnLocked} ${extra}`}
-      >
-        {!isLoggedIn && lockIcon}
-        Hubungi Pemilik
-      </button>
-    </>
-  );
-
-  const card = 'bg-white rounded-3xl shadow-sm p-5 md:p-6';
   const sectionTitle = 'font-poppins text-xl font-bold mb-4';
+  const description = kos.description || '';
+  const longDesc = description.length > 280;
+  const facts = [
+    { icon: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z', label: `Kos ${String(kos.gender_type || '').toLowerCase()}` },
+    { icon: 'M2 4v16M2 8h18a2 2 0 012 2v10M2 17h20M6 8v9', label: Number(kos.available_unit) > 0 ? `${kos.available_unit} kamar kosong` : 'Kamar penuh' },
+    { icon: 'M3 21h18M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16M14 12h.01', label: `${roomTypes.length || 1} tipe kamar` },
+  ];
 
   return (
-    <div className="min-h-screen bg-blue-50 font-jakarta pb-28 lg:pb-16 text-gray-900">
+    <div className="min-h-screen bg-blue-50 font-jakarta pb-24 lg:pb-16 text-gray-900">
 
       {lightboxOpen && (
         <ImageLightbox
@@ -303,197 +261,265 @@ export default function DetailKos({ kosId, onBack, onNavigate }) {
       <SiteHeader onNavigate={onNavigate} />
 
       <div className="max-w-6xl mx-auto px-3 md:px-6 pt-4 md:pt-6">
-        <button type="button" onClick={onBack} className={`inline-flex items-center gap-1.5 min-h-10 px-3 -ml-3 rounded-full text-sm font-medium text-gray-600 hover:text-blue-700 cursor-pointer ${ring}`}>
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
-          Kembali
-        </button>
+        <div className="bg-white rounded-[32px] shadow-sm p-3 md:p-6 lg:p-8">
+          <button type="button" onClick={onBack} className={`inline-flex items-center gap-1.5 min-h-10 px-3 rounded-full text-sm font-medium text-gray-600 hover:text-blue-700 cursor-pointer ${ring}`}>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+            Kembali
+          </button>
 
-        <div className="mt-2">
-          <GallerySlider images={displayUrls} alt={kos.kos_name} onOpen={openLightbox} />
+          {/* === GALERI === */}
+          <div className="mt-2">
+            <GallerySlider images={displayUrls} alt={kos.kos_name} onOpen={openLightbox} />
+          </div>
+
+          <main className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10 lg:items-start">
+
+            {/* ── KOLOM UTAMA ── */}
+            <div className="min-w-0">
+              {!isActive && (
+                <p className="mb-4 bg-gray-100 text-gray-700 text-sm font-medium rounded-2xl px-4 py-3" role="status">
+                  Kos ini sedang tidak aktif dan tidak menerima pesanan.
+                </p>
+              )}
+
+              {/* Kartu info */}
+              <section className="rounded-3xl border border-gray-200 p-5 md:p-6" aria-labelledby="judul-kos">
+                <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                  <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <h1 id="judul-kos" className="font-poppins text-2xl md:text-3xl font-bold tracking-tight [text-wrap:balance]">{kos.kos_name}</h1>
+                    <span className="px-3 py-1 rounded-full bg-blue-600 text-white text-xs font-semibold">Kos {String(kos.gender_type || '').toLowerCase()}</span>
+                  </div>
+                  <p className="text-sm shrink-0 flex items-center gap-1">
+                    <svg className="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    {rating.total
+                      ? <><span className="font-semibold">{rating.average.toFixed(1)}</span><span className="text-gray-500">({rating.total} ulasan)</span></>
+                      : <span className="text-gray-500">Belum ada ulasan</span>}
+                  </p>
+                </div>
+
+                <p className="mt-3 flex items-start gap-1.5 text-sm text-gray-600">
+                  <svg className="w-4 h-4 mt-0.5 shrink-0 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0116 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                  {kos.address}, {kos.city}
+                </p>
+
+                <div className="mt-5 pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                  <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                    {facts.slice(1).map((f) => (
+                      <li key={f.label} className="flex items-center gap-2 text-sm text-gray-700">
+                        <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d={f.icon} /></svg>
+                        {f.label}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={toggleWishlist}
+                    disabled={wishlistLoading}
+                    aria-pressed={isWishlisted}
+                    className={`inline-flex items-center gap-2 min-h-10 px-4 rounded-full border text-sm font-medium transition-colors cursor-pointer disabled:opacity-60 ${ring} ${isWishlisted ? 'bg-red-50 border-red-200 text-red-600' : 'border-gray-200 text-gray-700 hover:border-red-200 hover:text-red-600'}`}
+                  >
+                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill={isWishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
+                    </svg>
+                    {isWishlisted ? 'Tersimpan' : 'Simpan'}
+                  </button>
+                </div>
+              </section>
+
+              {/* Tentang */}
+              <section className="mt-10" aria-labelledby="judul-tentang">
+                <h2 id="judul-tentang" className={sectionTitle}>Tentang kos ini</h2>
+                {description ? (
+                  <>
+                    <p id="deskripsi-kos" className={`text-[15px] text-gray-700 leading-relaxed whitespace-pre-line max-w-prose ${longDesc && !descOpen ? 'line-clamp-5' : ''}`}>
+                      {description}
+                    </p>
+                    {longDesc && (
+                      <button
+                        type="button"
+                        onClick={() => setDescOpen((v) => !v)}
+                        aria-expanded={descOpen}
+                        aria-controls="deskripsi-kos"
+                        className={`mt-2 min-h-10 text-sm font-semibold text-blue-700 underline underline-offset-4 cursor-pointer rounded ${ring}`}
+                      >
+                        {descOpen ? 'Tampilkan lebih sedikit' : 'Selengkapnya'}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm text-gray-500 italic">Belum ada deskripsi dari pemilik.</p>
+                )}
+              </section>
+
+              {/* Fasilitas */}
+              <section className="mt-10" aria-labelledby="judul-fasilitas">
+                <h2 id="judul-fasilitas" className={sectionTitle}>Fasilitas umum</h2>
+                {kos.facilities?.length ? (
+                  <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-4">
+                    {kos.facilities.map((fac) => (
+                      <ItemBubble key={fac.facility_id} iconUrl={fac.icon_url} label={fac.facility_name} />
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-gray-500">Belum ada informasi fasilitas.</p>}
+              </section>
+
+              {/* Peraturan */}
+              <section className="mt-10" aria-labelledby="judul-peraturan">
+                <h2 id="judul-peraturan" className={sectionTitle}>Peraturan kos</h2>
+                {kos.rules?.length ? (
+                  <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
+                    {kos.rules.map((rule) => (
+                      <li key={rule.rule_id} className="flex items-start gap-2.5 text-sm text-gray-700">
+                        <span className="mt-0.5 w-5 h-5 shrink-0 rounded-full bg-blue-600 text-white flex items-center justify-center" aria-hidden="true">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" /></svg>
+                        </span>
+                        {rule.rule_name}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-gray-500">Belum ada peraturan khusus.</p>}
+              </section>
+
+              {/* Lokasi */}
+              {kos.latitude && kos.longitude && (
+                <section ref={mapSectionRef} className="mt-10 scroll-mt-28" aria-labelledby="judul-lokasi">
+                  <style>{leafletFixStyle}</style>
+                  <h2 id="judul-lokasi" className={sectionTitle}>Lokasi</h2>
+                  <div className="relative w-full rounded-3xl overflow-hidden" style={{ height: '320px' }}>
+                    {/* Peta selalu dirender agar tidak muncul blank */}
+                    <MapContainer
+                      key={`${kos.latitude}-${kos.longitude}`}
+                      center={[parseFloat(kos.latitude), parseFloat(kos.longitude)]}
+                      zoom={16}
+                      style={{ width: '100%', height: '100%' }}
+                      scrollWheelZoom={false}
+                      zoomControl={isLoggedIn}
+                      dragging={isLoggedIn}
+                      doubleClickZoom={isLoggedIn}
+                      keyboard={isLoggedIn}
+                    >
+                      <TileLayer
+                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      />
+                      <Marker position={[parseFloat(kos.latitude), parseFloat(kos.longitude)]} icon={redIcon}>
+                        <Popup>{kos.kos_name}</Popup>
+                      </Marker>
+                    </MapContainer>
+
+                    {/* Overlay blur + CTA jika belum login */}
+                    {!isLoggedIn && (
+                      <div className="absolute inset-0 z-[999] flex flex-col items-center justify-center backdrop-blur-sm bg-white/60">
+                        <div className="bg-white shadow-lg rounded-3xl px-6 py-5 flex flex-col items-center gap-3 max-w-xs text-center">
+                          <div>
+                            <p className="font-semibold text-gray-900 text-sm">Masuk untuk melihat lokasi</p>
+                            <p className="text-xs text-gray-600 mt-1">Lokasi lengkap hanya tersedia untuk pengguna yang sudah masuk.</p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('login')}
+                            className={`w-full min-h-11 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-full transition-colors cursor-pointer ${ring}`}
+                          >
+                            Masuk sekarang
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {/* Ulasan */}
+              <section className="mt-10" aria-labelledby="judul-ulasan">
+                <h2 id="judul-ulasan" className={sectionTitle}>Ulasan</h2>
+                <UlasanKos
+                  kosId={kosId}
+                  canReview={kos.can_review}
+                  isOwner={isOwnKos}
+                  onSummary={setRating}
+                  onReviewed={() => setKos(k => ({ ...k, can_review: false }))}
+                />
+              </section>
+            </div>
+
+            {/* ── SIDEBAR: pesan kamar (menempel saat scroll di desktop) ── */}
+            <aside id="pilih-kamar" className="mt-10 lg:mt-0 lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto scroll-mt-28 rounded-3xl bg-white border border-gray-200 p-5 md:p-6 [scrollbar-width:thin]" aria-labelledby="judul-pesan">
+              <h2 id="judul-pesan" className="sr-only">Pesan kamar</h2>
+              {/* Harga: info utama kartu ini */}
+              <p className="flex items-baseline flex-wrap gap-x-1.5">
+                {roomTypes.length > 1 && <span className="text-sm text-gray-500">Mulai</span>}
+                <span className="font-poppins text-2xl md:text-[1.75rem] font-bold text-blue-600 tracking-tight">Rp{minPrice.toLocaleString('id-ID')}</span>
+                <span className="text-sm text-gray-500">/bulan</span>
+              </p>
+              {bookableRooms.length > 0 ? (
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-green-700">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-600" aria-hidden="true" />
+                  {bookableRooms.reduce((n, r) => n + Number(r.available_unit || 0), 0)} kamar tersedia
+                </p>
+              ) : (
+                <p className="mt-1 text-sm text-gray-500">Semua kamar sedang penuh</p>
+              )}
+
+              <div className="mt-5 pt-5 border-t border-gray-100">
+                <p className="text-sm font-semibold text-gray-900 mb-3">
+                  {canPick ? 'Pilih tipe kamar' : 'Tipe kamar'}
+                  {roomTypes.length > 1 && <span className="font-normal text-gray-400"> · {roomTypes.length} pilihan</span>}
+                </p>
+                <RoomTypeList roomTypes={roomTypes} selectable={canPick} selectedId={selectedRoom?.room_type_id} onSelect={(room) => setSelectedRoomId(room.room_type_id)} />
+
+                <div className={`mt-5 grid gap-2.5 ${canPick ? 'grid-cols-2' : ''}`}>
+                  <button
+                    type="button"
+                    onClick={contactOwner}
+                    disabled={isLoggedIn && !kos.whatsapp_contact}
+                    aria-label={canPick ? 'Tanya pemilik lewat WhatsApp' : undefined}
+                    title="Tanya pemilik lewat WhatsApp"
+                    className={`inline-flex items-center justify-center gap-2 min-h-12 rounded-full border border-gray-300 hover:border-green-600 hover:text-green-700 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${canPick ? 'px-3' : 'w-full'} ${ring}`}
+                  >
+                    {!isLoggedIn ? lockIcon : (
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.28-.2-.57-.35zM12.04 21.5h-.01a9.4 9.4 0 01-4.8-1.32l-.34-.2-3.57.94.95-3.48-.22-.36a9.43 9.43 0 01-1.45-5.03c0-5.2 4.24-9.44 9.45-9.44a9.4 9.4 0 016.68 2.77 9.38 9.38 0 012.76 6.68c0 5.21-4.24 9.44-9.45 9.44zm8.04-17.49A11.3 11.3 0 0012.04.7C5.77.7.67 5.8.67 12.06c0 2 .52 3.96 1.52 5.68L.57 23.7l6.1-1.6a11.33 11.33 0 005.37 1.37h.01c6.26 0 11.36-5.1 11.36-11.36 0-3.03-1.18-5.89-3.33-8.03z"/></svg>
+                    )}
+                    {canPick ? <span>Tanya pemilik</span> : 'Tanya pemilik lewat WhatsApp'}
+                  </button>
+                  {canPick && (
+                    <button
+                      type="button"
+                      onClick={() => selectedRoom && pickRoom(selectedRoom)}
+                      disabled={!selectedRoom}
+                      className={`inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${ring}`}
+                    >
+                      {!isLoggedIn && lockIcon}
+                      {selectedRoom ? 'Pilih kamar' : 'Kamar penuh'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </aside>
+          </main>
+        </div>
+
+        <div className="mt-10">
+          <KosSerupa kosId={kosId} onOpen={(id) => onNavigate(`detail-${id}`)} />
         </div>
       </div>
 
-      <main className="max-w-6xl mx-auto px-3 md:px-6 pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:items-start">
-        <div className="min-w-0">
-
-          {/* === INFO DASAR === */}
-          <div className={`${card} mb-6`}>
-            {!isActive && (
-              <p className="mb-4 bg-gray-100 text-gray-700 text-sm font-semibold rounded-2xl px-4 py-3" role="status">
-                Kos ini sedang tidak aktif dan tidak menerima pesanan.
-              </p>
-            )}
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
-                    {kos.gender_type}
-                  </span>
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold ${kos.available_unit > 0 ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-600 border border-red-100'}`}>
-                    {kos.available_unit > 0 ? `${kos.available_unit} kamar tersedia` : 'Penuh'}
-                  </span>
-                </div>
-                <h1 className="font-poppins text-2xl md:text-4xl font-bold tracking-tight text-balance">{kos.kos_name}</h1>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm mt-3">
-                  <StarRating value={rating.average} />
-                  <span className="font-semibold">{rating.total ? rating.average.toFixed(1) : 'Baru'}</span>
-                  <span className="text-gray-500">({rating.total} ulasan)</span>
-                </div>
-                <p className="text-gray-600 text-sm mt-2">{kos.address}, {kos.city}</p>
-              </div>
-
-              <button
-                type="button"
-                onClick={toggleWishlist}
-                disabled={wishlistLoading}
-                aria-pressed={isWishlisted}
-                aria-label={isWishlisted ? 'Hapus dari wishlist' : 'Simpan ke wishlist'}
-                title={isWishlisted ? 'Hapus dari wishlist' : 'Simpan ke wishlist'}
-                className={`shrink-0 w-12 h-12 rounded-full border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60 ${ring} ${isWishlisted ? 'bg-red-50 border-red-200 text-red-500' : 'bg-white border-gray-200 text-gray-500 hover:text-red-500 hover:border-red-200'}`}
-              >
-                <svg className="w-6 h-6" viewBox="0 0 24 24" fill={isWishlisted ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Harga untuk HP/tablet; di desktop ada di kartu samping */}
-            <p className="lg:hidden mt-5 pt-5 border-t border-gray-100 text-2xl font-bold text-blue-600">
-              {roomTypes.length > 1 && <span className="text-sm text-gray-500 font-medium">mulai </span>}
-              Rp {Number(kos.price).toLocaleString('id-ID')}
-              <span className="text-sm text-gray-500 font-normal">/bulan</span>
-            </p>
-          </div>
-
-          {/* === DESKRIPSI === */}
-          <section className={`${card} mb-6`}>
-            <h2 className={sectionTitle}>Deskripsi</h2>
-            <div className="text-sm md:text-base text-gray-700 space-y-3 leading-relaxed">
-              {kos.description
-                ? <p className="whitespace-pre-line">{kos.description}</p>
-                : <p className="text-gray-500 italic">Belum ada deskripsi dari pemilik.</p>
-              }
-            </div>
-          </section>
-
-          {/* === TIPE KAMAR === */}
-          <section id="pilih-kamar" className={`${card} mb-6 scroll-mt-28`}>
-            <h2 className={sectionTitle}>Pilih tipe kamar</h2>
-            <RoomTypeList roomTypes={roomTypes} canBook={canPick} onPick={pickRoom} />
-          </section>
-
-          {/* === FASILITAS & PERATURAN === */}
-          <section className={`${card} mb-6`}>
-            <h2 className={sectionTitle}>Fasilitas umum</h2>
-            <div className="flex flex-wrap gap-2.5">
-              {kos.facilities && kos.facilities.length > 0
-                ? kos.facilities.map((fac) => (
-                    <ItemBubble key={fac.facility_id} iconUrl={fac.icon_url} label={fac.facility_name} variant="facility" />
-                  ))
-                : <p className="text-sm text-gray-500">Belum ada informasi fasilitas.</p>
-              }
-            </div>
-
-            <h2 className={`${sectionTitle} mt-8`}>Peraturan kos</h2>
-            <div className="flex flex-wrap gap-2.5">
-              {kos.rules && kos.rules.length > 0
-                ? kos.rules.map((rule) => (
-                    <ItemBubble key={rule.rule_id} iconUrl={rule.icon_url} label={rule.rule_name} variant="rule" />
-                  ))
-                : <p className="text-sm text-gray-500">Belum ada peraturan khusus.</p>
-              }
-            </div>
-          </section>
-
-          {/* === PETA LOKASI === */}
-          {kos.latitude && kos.longitude && (
-            <section ref={mapSectionRef} className={`${card} mb-6 scroll-mt-28`}>
-              <style>{leafletFixStyle}</style>
-              <h2 className={sectionTitle}>Lokasi</h2>
-              <div className="relative w-full rounded-2xl overflow-hidden" style={{ height: '320px' }}>
-                {/* Peta selalu dirender agar tidak muncul blank */}
-                <MapContainer
-                  key={`${kos.latitude}-${kos.longitude}`}
-                  center={[parseFloat(kos.latitude), parseFloat(kos.longitude)]}
-                  zoom={16}
-                  style={{ width: '100%', height: '100%' }}
-                  scrollWheelZoom={false}
-                  zoomControl={isLoggedIn}
-                  dragging={isLoggedIn}
-                  doubleClickZoom={isLoggedIn}
-                  keyboard={isLoggedIn}
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  <Marker position={[parseFloat(kos.latitude), parseFloat(kos.longitude)]} icon={redIcon}>
-                    <Popup>{kos.kos_name}</Popup>
-                  </Marker>
-                </MapContainer>
-
-                {/* Overlay blur + CTA jika belum login */}
-                {!isLoggedIn && (
-                  <div className="absolute inset-0 z-[999] flex flex-col items-center justify-center backdrop-blur-sm bg-white/60">
-                    <div className="bg-white shadow-lg rounded-3xl px-6 py-5 flex flex-col items-center gap-3 max-w-xs text-center">
-                      <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
-                        <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 11c0-1.657 1.343-3 3-3s3 1.343 3 3-1.343 3-3 3-3-1.343-3-3z"/>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
-                        </svg>
-                      </div>
-                      <div>
-                        <p className="font-semibold text-gray-900 text-sm">Masuk untuk melihat lokasi</p>
-                        <p className="text-xs text-gray-600 mt-1">Lokasi lengkap hanya tersedia untuk pengguna yang sudah masuk.</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('login')}
-                        className={`w-full min-h-11 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-full transition-colors cursor-pointer ${ring}`}
-                      >
-                        Masuk Sekarang
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <p className="text-sm text-gray-600 mt-3">{kos.address}, {kos.city}</p>
-            </section>
+      {/* === BAR AKSI BAWAH (HP/tablet): harga + satu aksi utama === */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white border-t border-gray-100 px-4 py-3">
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
+          <p className="min-w-0">
+            <span className="block text-base font-bold truncate">Rp{Number(kos.price).toLocaleString('id-ID')}<span className="text-sm font-normal text-gray-500"> / bulan</span></span>
+            {roomTypes.length > 1 && <span className="block text-xs text-gray-500">harga mulai</span>}
+          </p>
+          {canPick ? (
+            <button type="button" onClick={scrollToRooms} disabled={!canBook} className={`shrink-0 min-h-11 px-6 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${ring}`}>
+              {canBook ? 'Pilih kamar' : 'Kamar penuh'}
+            </button>
+          ) : (
+            <button type="button" onClick={contactOwner} disabled={isLoggedIn && !kos.whatsapp_contact} className={`shrink-0 min-h-11 px-6 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 inline-flex items-center gap-2 ${ring}`}>
+              {!isLoggedIn && lockIcon}
+              Hubungi pemilik
+            </button>
           )}
-
-          <UlasanKos
-            kosId={kosId}
-            canReview={kos.can_review}
-            isOwner={isOwnKos}
-            onSummary={setRating}
-            onReviewed={() => setKos(k => ({ ...k, can_review: false }))}
-          />
-
-          <KosSerupa kosId={kosId} onOpen={(id) => onNavigate(`detail-${id}`)} />
-        </div>
-
-        {/* === KARTU HARGA (desktop) === */}
-        <aside className="hidden lg:block sticky top-28">
-          <div className={card}>
-            <p className="text-sm text-gray-500">{roomTypes.length > 1 ? 'Harga mulai' : 'Harga'}</p>
-            <p className="text-3xl font-bold text-blue-600 mt-1">
-              Rp {Number(kos.price).toLocaleString('id-ID')}
-              <span className="text-sm text-gray-500 font-normal">/bulan</span>
-            </p>
-            <p className={`text-sm font-medium mt-2 ${kos.available_unit > 0 ? 'text-green-700' : 'text-red-600'}`}>
-              {kos.available_unit > 0 ? `${kos.available_unit} kamar tersedia` : 'Kamar penuh'}
-            </p>
-            <div className="mt-5 flex flex-col gap-2.5">
-              {actionButtons('w-full')}
-            </div>
-          </div>
-        </aside>
-      </main>
-
-      {/* === BAR AKSI BAWAH (HP/tablet) === */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-50 px-3 pb-3">
-        <div className="max-w-3xl mx-auto bg-white/95 backdrop-blur-md shadow-[0_10px_40px_-10px_rgba(16,24,40,0.35)] rounded-full p-1.5 flex gap-1.5">
-          {actionButtons('flex-1')}
         </div>
       </div>
 

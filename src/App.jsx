@@ -11,6 +11,7 @@ import KelolaKos from './pages/KelolaKos';
 import Riwayat from './pages/Riwayat';
 import Keranjang from './pages/Keranjang';
 import PesananSaya from './pages/PesananSaya';
+import JadiPemilik from './pages/JadiPemilik';
 import ManageOrders from './pages/Admin/ManageOrders';
 import DashboardAdminVerifikasi, { AdminNavbar } from './pages/Admin/DashboardAdmin';
 
@@ -48,7 +49,7 @@ const LOGIN_REQUIRED_PAGES = ['wishlist', 'riwayat', 'profil', 'pengaturan', 'ke
 // Halaman yang dibuka dengan namanya sendiri; id lain dianggap id kos (→ detail-<id>)
 const STATIC_PAGES = new Set([
   'home', 'search', 'register', 'login', 'wishlist', 'riwayat', 'profil', 'pengaturan', 'kelola-kos',
-  'keranjang', 'pesanan', 'ubah-password', 'bantuan', 'tentang', 'kebijakan', 'kredit',
+  'keranjang', 'pesanan', 'jadi-pemilik', 'ubah-password', 'bantuan', 'tentang', 'kebijakan', 'kredit',
 ]);
 
 export default function App() {
@@ -211,6 +212,9 @@ export default function App() {
       case 'pengaturan':
         return <Pengaturan onNavigate={handleHomeNavigate} />;
 
+      case 'jadi-pemilik':
+        return <JadiPemilik onNavigate={handleHomeNavigate} />;
+
       case 'verifikasi-admin':
         return (
           <DashboardAdminVerifikasi onNavigate={(id) => navigateTo(id)} />
@@ -242,10 +246,13 @@ export default function App() {
         );
 
       case 'keranjang':
-        return <Keranjang onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />;
+        return <Keranjang key="keranjang" onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />;
 
       case 'pesanan':
-        return <PesananSaya onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />;
+        // Pencari/admin melihat pesanan sebagai tab di Keranjang; pemilik tidak punya keranjang
+        return getUserRole() === 'pemilik'
+          ? <PesananSaya onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />
+          : <Keranjang key="pesanan" initialTab="pesanan" onNavigate={handleHomeNavigate} onNavigateDetail={(id) => navigateTo(`detail-${id}`)} />;
 
       case 'pesanan-admin':
         return (

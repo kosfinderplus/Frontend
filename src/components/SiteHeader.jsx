@@ -33,12 +33,12 @@ export default function SiteHeader({ active, onNavigate }) {
 
   return (
     <div className="sticky top-0 z-40 px-3 md:px-5 pt-3 md:pt-5">
-      <header className="flex flex-wrap items-center justify-between gap-y-3 px-4 md:px-8 py-2.5 md:py-2 rounded-[28px] md:rounded-full bg-white/95 backdrop-blur-md shadow-md">
-        <a href="/" onClick={(e) => { e.preventDefault(); onNavigate('home'); }} className={`order-1 rounded-lg ${ring}`}>
+      <header className="flex flex-wrap items-center justify-between gap-y-3 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-x-6 px-4 md:px-10 py-3 md:py-3.5 rounded-[28px] md:rounded-full bg-white/95 backdrop-blur-md shadow-md">
+        <a href="/" onClick={(e) => { e.preventDefault(); onNavigate('home'); }} className={`order-1 w-fit md:justify-self-start rounded-lg ${ring}`}>
           <img src={LogoKosfinder} alt="KosFinder+" className="h-8 md:h-10 w-auto" />
         </a>
 
-        <div className="order-2 md:order-3 flex items-center gap-2 md:gap-3">
+        <div className="order-2 md:order-3 md:justify-self-end flex items-center gap-2 md:gap-3">
           {isLoggedIn ? (
             <>
               {user.role === 'pemilik' && (
@@ -83,15 +83,15 @@ export default function SiteHeader({ active, onNavigate }) {
           </button>
         </div>
 
-        <nav className="hidden md:flex order-2 items-center gap-1 rounded-full p-1 text-sm font-medium text-gray-700 border bg-blue-50 border-blue-100">
+        <nav className="hidden md:flex md:order-2 md:justify-self-center items-center gap-6 text-sm font-medium text-gray-700">
           {navItems.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => go(item)}
               aria-current={active === item.key ? 'page' : undefined}
-              className={`min-h-10 px-4 rounded-full transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-gray-900 ${
-                active === item.key ? 'bg-blue-600 text-white' : 'hover:bg-blue-100 hover:text-blue-800'
+              className={`relative min-h-10 px-1.5 flex items-center cursor-pointer outline-none rounded-md focus-visible:ring-2 focus-visible:ring-blue-600 after:absolute after:left-1.5 after:right-1.5 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-current after:origin-left motion-safe:after:transition-transform after:duration-200 after:ease-out ${
+                active === item.key ? 'text-blue-600 font-semibold after:scale-x-100' : 'hover:text-blue-600 after:scale-x-0 hover:after:scale-x-100'
               }`}
             >
               {item.label}
@@ -107,7 +107,7 @@ export default function SiteHeader({ active, onNavigate }) {
                 type="button"
                 onClick={() => go(item)}
                 aria-current={active === item.key ? 'page' : undefined}
-                className={`min-h-12 px-3 text-left rounded-2xl transition-colors cursor-pointer ${active === item.key ? 'bg-blue-50 text-blue-700 font-semibold' : 'hover:bg-blue-50'} ${ring}`}
+                className={`min-h-12 px-3 text-left rounded-2xl transition-colors cursor-pointer ${active === item.key ? 'bg-blue-50 text-blue-700 font-semibold' : 'hover:bg-blue-50 hover:text-blue-600'} ${ring}`}
               >
                 {item.label}
               </button>

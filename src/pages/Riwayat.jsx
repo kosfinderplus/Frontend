@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import SiteHeader from '../components/SiteHeader';
 import LogoLoader from '../components/LogoLoader';
-import KosCard from '../components/KosCard';
+import KosListItem from '../components/KosListItem';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
@@ -102,11 +102,11 @@ export default function Riwayat({ onNavigateDetail, onNavigate }) {
           </div>
         )}
 
-        {/* Grid kartu */}
+        {/* Daftar kartu */}
         {isLoggedIn && !isLoading && !error && historyItems.length > 0 && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
+          <div className="flex flex-col gap-4">
             {historyItems.map((kos) => (
-              <KosCard
+              <KosListItem
                 key={kos.kos_id}
                 kos={kos}
                 onOpen={() => onNavigateDetail(kos.kos_id)}

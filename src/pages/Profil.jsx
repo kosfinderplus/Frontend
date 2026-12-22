@@ -34,67 +34,57 @@ const IC = {
 function Toast({ message, type, onClose }) {
   // Pesan baru memulai hitungan 3,5 detik dari awal
   useEffect(() => { const t = setTimeout(onClose, 3500); return () => clearTimeout(t); }, [onClose, message]);
-  const bg = { success: '#16a34a', error: '#dc2626', info: '#2563eb' }[type] || '#2563eb';
+  const tone = { success: 'bg-green-600', error: 'bg-red-600', info: 'bg-blue-600' }[type] || 'bg-blue-600';
   return (
-    <div style={{
-      position:'fixed', bottom:28, left:'50%', transform:'translateX(-50%)',
-      background: bg, color:'#fff', padding:'11px 20px', borderRadius:10,
-      fontWeight:600, fontSize:14, boxShadow:'0 4px 24px rgba(0,0,0,0.15)',
-      zIndex:9999, display:'flex', alignItems:'center', gap:8, whiteSpace:'nowrap',
-      animation:'slideUp 0.25s ease'
-    }}>
-      <Icon d={type === 'error' ? IC.x : IC.check} size={15} />
+    <div role="status" className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-white ${tone} motion-safe:animate-[toastIn_0.25s_ease-out]`}>
+      <Icon d={type === 'error' ? IC.x : IC.check} size={16} />
       {message}
     </div>
   );
 }
 
 // ─── CARD ─────────────────────────────────────────────────────────────────────
-function Card({ children, style = {} }) {
+function Card({ children, className = '', active = false }) {
   return (
-    <div style={{
-      background:'#fff', borderRadius:12, border:'1px solid #e5e7eb',
-      boxShadow:'0 1px 4px rgba(0,0,0,0.06)', padding:'24px', marginBottom:16, ...style
-    }}>
+    <section className={`bg-white rounded-3xl border p-5 md:p-6 ${active ? 'border-blue-200 motion-safe:animate-[fadeIn_0.2s_ease-out]' : 'border-gray-200'} ${className}`}>
       {children}
-    </div>
+    </section>
   );
 }
 
 // ─── SECTION HEADER ──────────────────────────────────────────────────────────
-function SectionHeader({ title, action }) {
+function SectionHeader({ title, desc, onClose, action }) {
   return (
-    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
-      <h3 style={{ fontSize:13, fontWeight:700, color:'#6b7280', letterSpacing:'0.05em', textTransform:'uppercase' }}>{title}</h3>
+    <div className="flex items-start justify-between gap-3 mb-5">
+      <div>
+        <h2 className="font-poppins text-lg font-semibold text-gray-900">{title}</h2>
+        {desc && <p className="mt-1 text-sm text-gray-500">{desc}</p>}
+      </div>
       {action}
+      {onClose && (
+        <button type="button" onClick={onClose} aria-label="Tutup" className="w-10 h-10 -mr-2 -mt-1 shrink-0 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+          <Icon d={IC.x} size={18} />
+        </button>
+      )}
     </div>
   );
 }
 
 // ─── FIELD ───────────────────────────────────────────────────────────────────
 function Field({ label, icon, value, onChange, type = 'text', placeholder, disabled, hint, rightEl, required, list, inputMode, maxLength }) {
-  const [focused, setFocused] = useState(false);
   return (
-    <div style={{ marginBottom:16 }}>
-      <label style={{ display:'block', fontSize:12, fontWeight:600, color:'#374151', marginBottom:5 }}>{label}{required && <RequiredMark />}</label>
-      <div style={{
-        display:'flex', alignItems:'center', gap:8,
-        border:`1.5px solid ${focused ? '#2563eb' : '#d1d5db'}`,
-        borderRadius:8, padding:'9px 12px',
-        background: disabled ? '#f9fafb' : '#fff',
-        transition:'border-color 0.15s, box-shadow 0.15s',
-        boxShadow: focused ? '0 0 0 3px rgba(37,99,235,0.1)' : 'none'
-      }}>
-        <span style={{ color: focused ? '#2563eb' : '#9ca3af', flexShrink:0 }}><Icon d={icon} size={15} /></span>
+    <div className="mb-4">
+      <label className="block text-sm font-semibold text-gray-900 mb-1.5">{label}{required && <RequiredMark />}</label>
+      <div className={`group flex items-center gap-2.5 min-h-12 rounded-2xl border px-4 transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 ${disabled ? 'bg-gray-50 border-gray-200' : 'bg-white border-gray-200'}`}>
+        <span className="shrink-0 text-gray-400 group-focus-within:text-blue-600"><Icon d={icon} size={16} /></span>
         <input
           type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled}
           list={list} inputMode={inputMode} maxLength={maxLength} aria-label={label}
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-          style={{ flex:1, border:'none', outline:'none', background:'transparent', fontSize:14, color: disabled ? '#9ca3af' : '#111827', fontFamily:'inherit' }}
+          className={`flex-1 min-w-0 bg-transparent outline-none text-sm ${disabled ? 'text-gray-400' : 'text-gray-900'}`}
         />
         {rightEl}
       </div>
-      {hint && <p style={{ fontSize:11, color:'#9ca3af', marginTop:4 }}>{hint}</p>}
+      {hint && <p className="mt-1.5 text-xs text-gray-500">{hint}</p>}
     </div>
   );
 }
@@ -125,27 +115,19 @@ function Avatar({ user, avatarUrl, onAvatarChange, isUploading }) {
   const ref = useRef();
   const initials = user?.user_name ? user.user_name.slice(0, 2).toUpperCase() : '??';
   return (
-    <div style={{ position:'relative', width:88, height:88, flexShrink:0 }}>
-      <div style={{
-        width:88, height:88, borderRadius:'50%',
-        background: avatarUrl ? 'transparent' : 'linear-gradient(135deg, #1d4ed8, #3b82f6)',
-        display:'flex', alignItems:'center', justifyContent:'center',
-        fontSize:28, fontWeight:700, color:'#fff', overflow:'hidden',
-        border:'3px solid #e5e7eb'
-      }}>
-        {avatarUrl ? <img src={avatarUrl} alt="avatar" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : initials}
+    <div className="relative w-24 h-24 shrink-0">
+      <div className="w-24 h-24 rounded-full overflow-hidden bg-blue-600 flex items-center justify-center font-poppins text-3xl font-bold text-white ring-4 ring-blue-50">
+        {avatarUrl ? <img src={avatarUrl} alt="Foto profil" className="w-full h-full object-cover" /> : initials}
       </div>
-      <button onClick={() => ref.current?.click()} disabled={isUploading} style={{
-        position:'absolute', bottom:0, right:0, width:26, height:26, borderRadius:'50%',
-        background: isUploading ? '#93c5fd' : '#2563eb', border:'2.5px solid #fff',
-        cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', color:'#fff'
-      }}>
+      <button
+        type="button" onClick={() => ref.current?.click()} disabled={isUploading} aria-label="Ganti foto profil"
+        className="absolute -bottom-0.5 -right-0.5 w-9 h-9 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-700 hover:text-blue-600 hover:border-blue-300 transition-colors cursor-pointer disabled:cursor-wait outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+      >
         {isUploading
-          ? <div style={{ width:11, height:11, border:'2px solid #fff', borderTopColor:'transparent', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} />
-          : <Icon d={IC.camera} size={12} />
-        }
+          ? <span className="w-4 h-4 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin" aria-hidden="true" />
+          : <Icon d={IC.camera} size={16} />}
       </button>
-      <input ref={ref} type="file" accept="image/*" style={{ display:'none' }}
+      <input ref={ref} type="file" accept="image/*" className="hidden"
         onChange={e => e.target.files[0] && onAvatarChange(e.target.files[0])} />
     </div>
   );
@@ -153,64 +135,53 @@ function Avatar({ user, avatarUrl, onAvatarChange, isUploading }) {
 
 // ─── DROP ZONE ───────────────────────────────────────────────────────────────
 function DropZone({ label, sublabel, file, onChange, icon, required }) {
-  const [hover, setHover] = useState(false);
   const ref = useRef();
   return (
-    <div onClick={() => ref.current?.click()}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      style={{
-        border:`2px dashed ${file ? '#16a34a' : hover ? '#2563eb' : '#d1d5db'}`,
-        borderRadius:10, padding:'24px 16px', textAlign:'center', cursor:'pointer',
-        background: file ? '#f0fdf4' : hover ? '#eff6ff' : '#fafafa', transition:'all 0.15s'
-      }}>
-      <input ref={ref} type="file" accept="image/*" style={{ display:'none' }} onChange={onChange} />
-      <div style={{ color: file ? '#16a34a' : hover ? '#2563eb' : '#9ca3af', marginBottom:6 }}>
-        {file ? <Icon d={IC.check} size={28} /> : <Icon d={icon} size={28} />}
-      </div>
-      <p style={{ fontWeight:700, fontSize:13, color: file ? '#15803d' : '#374151', margin:'0 0 3px' }}>{label}{required && <RequiredMark />}</p>
-      <p style={{ fontSize:11, color:'#6b7280', margin:0 }}>{file ? file.name : sublabel}</p>
-    </div>
+    <button
+      type="button" onClick={() => ref.current?.click()}
+      className={`w-full rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${file ? 'border-green-400 bg-green-50' : 'border-gray-300 bg-white hover:border-blue-400 hover:bg-blue-50/50'}`}
+    >
+      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={onChange} />
+      <span className={`mx-auto mb-2 w-11 h-11 rounded-xl flex items-center justify-center ${file ? 'bg-green-100 text-green-700' : 'bg-blue-50 text-blue-600'}`}>
+        <Icon d={file ? IC.check : icon} size={22} />
+      </span>
+      <span className={`block text-sm font-semibold ${file ? 'text-green-800' : 'text-gray-900'}`}>{label}{required && <RequiredMark />}</span>
+      <span className="block mt-0.5 text-xs text-gray-500 truncate">{file ? file.name : sublabel}</span>
+    </button>
   );
 }
 
 // ─── STATUS BADGE ────────────────────────────────────────────────────────────
 function StatusBadge({ status, role }) {
   const map = {
-    pemilik:  { label:'Pemilik Kos',          bg:'#dcfce7', color:'#15803d' },
-    pencari:  { label:'Pencari Kos',           bg:'#dbeafe', color:'#1d4ed8' },
-    pending:  { label:'Menunggu Verifikasi',   bg:'#fef9c3', color:'#a16207' },
-    verified: { label:'Terverifikasi',         bg:'#dcfce7', color:'#15803d' },
-    rejected: { label:'Ditolak',               bg:'#fee2e2', color:'#b91c1c' },
+    pemilik:  { label:'Pemilik Kos',        cls:'bg-green-50 text-green-700' },
+    pencari:  { label:'Pencari Kos',        cls:'bg-blue-50 text-blue-700' },
+    pending:  { label:'Menunggu Verifikasi', cls:'bg-amber-50 text-amber-800' },
+    verified: { label:'Terverifikasi',      cls:'bg-green-50 text-green-700' },
+    rejected: { label:'Ditolak',            cls:'bg-red-50 text-red-700' },
   };
   const cfg = map[status] || map[role] || map.pencari;
   return (
-    <span style={{
-      display:'inline-flex', alignItems:'center', gap:5,
-      background: cfg.bg, color: cfg.color,
-      padding:'3px 10px', borderRadius:20, fontSize:12, fontWeight:600
-    }}>
-      <span style={{ width:6, height:6, borderRadius:'50%', background:cfg.color, display:'inline-block' }} />
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${cfg.cls}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true" />
       {cfg.label}
     </span>
   );
 }
 
 // ─── BTN ─────────────────────────────────────────────────────────────────────
-function Btn({ onClick, disabled, loading, children, variant = 'primary', style: s = {} }) {
-  const base = {
-    display:'flex', alignItems:'center', justifyContent:'center', gap:6,
-    border:'none', borderRadius:8, padding:'10px 18px', fontWeight:600, fontSize:14,
-    cursor: disabled || loading ? 'not-allowed' : 'pointer', fontFamily:'inherit',
-    transition:'background 0.15s', ...s
-  };
+function Btn({ onClick, disabled, loading, children, variant = 'primary', className = '' }) {
   const variants = {
-    primary: { background: disabled || loading ? '#93c5fd' : '#2563eb', color:'#fff' },
-    ghost:   { background:'#f3f4f6', color:'#374151' },
-    danger:  { background: disabled || loading ? '#fca5a5' : '#dc2626', color:'#fff' },
+    primary: 'bg-blue-600 hover:bg-blue-700 text-white',
+    ghost:   'border border-gray-300 text-gray-800 hover:border-blue-600 hover:text-blue-700',
+    danger:  'bg-red-600 hover:bg-red-700 text-white',
   };
   return (
-    <button onClick={onClick} disabled={disabled || loading} style={{ ...base, ...variants[variant] }}>
-      {loading && <div style={{ width:14, height:14, border:'2px solid currentColor', borderTopColor:'transparent', borderRadius:'50%', animation:'spin 0.7s linear infinite' }} />}
+    <button
+      type="button" onClick={onClick} disabled={disabled || loading} aria-busy={loading}
+      className={`inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-full text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 ${variants[variant]} ${className}`}
+    >
+      {loading && <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />}
       {children}
     </button>
   );
@@ -234,7 +205,10 @@ export default function Profil({ onNavigateBack, onNavigate }) {
   const [isSavingPass, setIsSavingPass] = useState(false);
 
   // Upgrade akun
-  const [isUpgradeMode, setIsUpgradeMode] = useState(false);
+  // Dibuka langsung dari kartu "Upgrade akun" di Pengaturan
+  const [isUpgradeMode, setIsUpgradeMode] = useState(() => sessionStorage.getItem('profil-open') === 'upgrade');
+  // Penanda hanya berlaku sekali; dihapus setelah halaman terpasang (aman untuk StrictMode)
+  useEffect(() => { sessionStorage.removeItem('profil-open'); }, []);
   const [ktpFile, setKtpFile]             = useState(null);
   const [selfieFile, setSelfieFile]       = useState(null);
   const [isSubmitting, setIsSubmitting]   = useState(false);
@@ -425,256 +399,197 @@ export default function Profil({ onNavigateBack, onNavigate }) {
   };
 
   const togglePass = (field) => setShowPass(p => ({ ...p, [field]: !p[field] }));
-  const EyeBtn = ({ field }) => (
-    <button type="button" onClick={() => togglePass(field)}
-      style={{ background:'none', border:'none', cursor:'pointer', color:'#9ca3af', padding:0, display:'flex' }}>
-      <Icon d={showPass[field] ? IC.eyeoff : IC.eye} size={15} />
+  // Fungsi biasa (bukan komponen) supaya tombol tidak dibuat ulang dan fokusnya tidak hilang
+  const eyeBtn = (field) => (
+    <button type="button" onClick={() => togglePass(field)} aria-label={showPass[field] ? 'Sembunyikan password' : 'Tampilkan password'}
+      className="w-9 h-9 -mr-2 shrink-0 rounded-full flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+      <Icon d={showPass[field] ? IC.eyeoff : IC.eye} size={16} />
     </button>
   );
+  const resetPass = () => { setIsPassMode(false); setPassForm({ current_password:'', new_password:'', confirm_password:'' }); };
+
+  // Kekuatan password: 0–4
+  const pw = passForm.new_password;
+  const pwScore = (pw.length >= 6 ? 1 : 0) + (pw.length >= 10 ? 1 : 0) + (/[A-Z]/.test(pw) ? 1 : 0) + (/[0-9]/.test(pw) ? 1 : 0);
+  const pwTone = ['bg-red-500', 'bg-orange-500', 'bg-yellow-500', 'bg-green-600'][pwScore - 1] || 'bg-red-500';
 
   if (!user) return (
-    <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center' }}>
-      <div style={{ textAlign:'center', color:'#6b7280', fontFamily:'system-ui' }}>
-        <div style={{ width:36, height:36, border:'3px solid #e5e7eb', borderTopColor:'#2563eb', borderRadius:'50%', animation:'spin 0.8s linear infinite', margin:'0 auto 10px' }} />
+    <div className="min-h-screen bg-blue-50 font-jakarta flex items-center justify-center">
+      <div className="flex flex-col items-center gap-3 text-sm text-gray-500">
+        <span className="w-9 h-9 rounded-full border-[3px] border-blue-100 border-t-blue-600 animate-spin" aria-hidden="true" />
         Memuat profil...
       </div>
     </div>
   );
 
+  const infoRows = [
+    { icon: IC.user,  label:'Nama',     val: user.user_name },
+    { icon: IC.email, label:'Email',    val: user.email },
+    { icon: IC.phone, label:'WhatsApp', val: user.phone_whatsapp || '—' },
+    { icon: IC.star,  label:'Peran',    val: user.role === 'pemilik' ? 'Pemilik Kos' : 'Pencari Kos' },
+  ];
+  const nothingOpen = !isEditMode && !isPassMode && !isUpgradeMode;
+
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        @keyframes spin { to { transform:rotate(360deg); } }
-        @keyframes slideUp { from { opacity:0; transform:translateX(-50%) translateY(12px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
-        @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        @keyframes toastIn { from { opacity:0; transform:translate(-50%, 12px); } to { opacity:1; transform:translate(-50%, 0); } }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
       `}</style>
 
       {toast && <Toast {...toast} onClose={closeToast} />}
 
-      <div style={{ minHeight:'100vh', background:'#eff6ff', fontFamily:"'Plus Jakarta Sans', system-ui, sans-serif" }}>
-
+      <div className="min-h-screen bg-blue-50 font-jakarta">
         <SiteHeader active="pengaturan" onNavigate={onNavigate} />
 
-        <div style={{ maxWidth:960, margin:'0 auto', padding:'24px 20px 0' }}>
-          <button onClick={onNavigateBack} className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-700 cursor-pointer">
+        <main className="w-full max-w-6xl mx-auto px-4 md:px-8 mt-8 mb-20">
+          <button onClick={onNavigateBack} className="inline-flex items-center gap-1.5 min-h-10 text-sm font-medium text-gray-600 hover:text-blue-700 cursor-pointer rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
             <Icon d={IC.back} size={16} /> Pengaturan
           </button>
-          <h1 className="font-poppins text-3xl md:text-4xl font-bold tracking-tight text-gray-900 mt-2">Profil Saya</h1>
-        </div>
+          <h1 className="font-poppins text-3xl md:text-4xl font-bold tracking-tight text-gray-900 mt-1">Profil Saya</h1>
 
-        {/* ── BODY ── */}
-        <div style={{ maxWidth:960, margin:'0 auto', padding:'28px 20px 60px' }}>
+          <div className="mt-6 grid lg:grid-cols-[360px_minmax(0,1fr)] gap-5 lg:gap-6 items-start">
 
-          {/* Desktop: 2-column grid */}
-          <div style={{ display:'grid', gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)', gap:16, alignItems:'start' }}
-               className="profil-grid">
+            {/* ── KIRI: kartu profil ── */}
+            <Card className="lg:sticky lg:top-28">
+              <div className="flex flex-col items-center text-center">
+                <Avatar user={user} avatarUrl={avatarUrl} onAvatarChange={handleAvatarChange} isUploading={isAvatarUploading} />
+                <h2 className="mt-4 font-poppins text-xl font-semibold text-gray-900 max-w-full truncate">{user.user_name}</h2>
+                <p className="mt-0.5 text-sm text-gray-500 max-w-full truncate">{user.email}</p>
+                <div className="mt-3"><StatusBadge status={user.verification_status} role={user.role} /></div>
+              </div>
 
-            {/* ── LEFT COLUMN ── */}
-            <div>
-              {/* Hero Card */}
-              <Card>
-                <div style={{ display:'flex', alignItems:'center', gap:16, marginBottom:18 }}>
-                  <Avatar user={user} avatarUrl={avatarUrl} onAvatarChange={handleAvatarChange} isUploading={isAvatarUploading} />
-                  <div style={{ flex:1, minWidth:0 }}>
-                    <h2 style={{ fontSize:18, fontWeight:700, color:'#111827', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>
-                      {user.user_name}
-                    </h2>
-                    <p style={{ fontSize:13, color:'#6b7280', marginTop:2, marginBottom:8 }}>{user.email}</p>
-                    <StatusBadge status={user.verification_status} role={user.role} />
-                  </div>
-                </div>
-
-                {/* Info rows */}
-                {[
-                  { icon: IC.user,   label:'Nama',         val: user.user_name },
-                  { icon: IC.email,  label:'Email',        val: user.email },
-                  { icon: IC.phone,  label:'WhatsApp',     val: user.phone_whatsapp || '—' },
-                  { icon: IC.star,   label:'Peran',        val: user.role === 'pemilik' ? 'Pemilik Kos' : 'Pencari Kos' },
-                ].map(({ icon, label, val }) => (
-                  <div key={label} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 0', borderTop:'1px solid #f3f4f6' }}>
-                    <span style={{ color:'#9ca3af' }}><Icon d={icon} size={14} /></span>
-                    <span style={{ fontSize:13, color:'#9ca3af', width:80, flexShrink:0 }}>{label}</span>
-                    <span style={{ fontSize:13, fontWeight:500, color:'#111827', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{val}</span>
+              <dl className="mt-6 divide-y divide-gray-100 border-y border-gray-100">
+                {infoRows.map(({ icon, label, val }) => (
+                  <div key={label} className="flex items-center gap-3 py-3 text-sm min-w-0">
+                    <span className="w-9 h-9 shrink-0 rounded-xl border border-gray-200 flex items-center justify-center text-gray-500"><Icon d={icon} size={16} /></span>
+                    <dt className="w-20 shrink-0 text-gray-500">{label}</dt>
+                    <dd className="flex-1 min-w-0 font-medium text-gray-900 truncate">{val}</dd>
                   </div>
                 ))}
+              </dl>
 
-                {/* Action buttons */}
-                <div style={{ display:'flex', gap:8, marginTop:18 }}>
-                  <Btn onClick={() => { setIsEditMode(true); setIsPassMode(false); }} variant="ghost" style={{ flex:1 }}>
-                    <Icon d={IC.edit} size={14} /> Edit Profil
-                  </Btn>
-                  <Btn onClick={() => { setIsPassMode(true); setIsEditMode(false); }} variant="ghost" style={{ flex:1 }}>
-                    <Icon d={IC.lock} size={14} /> Ubah Password
-                  </Btn>
-                </div>
-              </Card>
+              <div className="mt-5 grid grid-cols-2 gap-2.5">
+                <Btn onClick={() => { setIsEditMode(true); setIsPassMode(false); setIsUpgradeMode(false); }} variant={isEditMode ? 'primary' : 'ghost'}>
+                  <Icon d={IC.edit} size={16} /> Edit profil
+                </Btn>
+                <Btn onClick={() => { setIsPassMode(true); setIsEditMode(false); setIsUpgradeMode(false); }} variant={isPassMode ? 'primary' : 'ghost'}>
+                  <Icon d={IC.lock} size={16} /> Password
+                </Btn>
+              </div>
+            </Card>
 
-              {/* Upgrade Banner (mobile: shown here too, desktop: right col) */}
-              {user.role === 'pencari' && !isUpgradeMode && (
-                <div style={{ display:'none' }} className="upgrade-mobile">
-                  <UpgradeBanner user={user} onUpgrade={() => setIsUpgradeMode(true)} />
-                </div>
-              )}
-            </div>
-
-            {/* ── RIGHT COLUMN ── */}
-            <div>
-              {/* Edit Profil Form */}
+            {/* ── KANAN: panel aksi ── */}
+            <div className="flex flex-col gap-5">
               {isEditMode && (
-                <Card style={{ animation:'fadeIn 0.2s ease', border:'1.5px solid #bfdbfe' }}>
-                  <SectionHeader title="Edit Data Diri"
-                    action={
-                      <button onClick={() => setIsEditMode(false)} style={{ background:'none', border:'none', cursor:'pointer', color:'#9ca3af' }}>
-                        <Icon d={IC.x} size={17} />
-                      </button>
-                    }
-                  />
-                  <Field required label="Nama Pengguna" icon={IC.user} value={editForm.user_name}
+                <Card active>
+                  <SectionHeader title="Edit data diri" desc="Nama dan nomor WhatsApp dipakai pemilik kos untuk menghubungimu." onClose={() => setIsEditMode(false)} />
+                  <Field required label="Nama pengguna" icon={IC.user} value={editForm.user_name}
                     onChange={e => setEditForm(f => ({ ...f, user_name: e.target.value }))}
                     placeholder="Nama lengkap" />
-                  <Field required label="No. WhatsApp" icon={IC.phone} value={editForm.phone_whatsapp}
+                  <Field required label="No. WhatsApp" icon={IC.phone} value={editForm.phone_whatsapp} inputMode="tel"
                     onChange={e => setEditForm(f => ({ ...f, phone_whatsapp: e.target.value }))}
                     placeholder="08xx atau 62xx" hint="Format: 08xxxxxxxx atau 62xxxxxxxx" />
                   <Field label="Email" icon={IC.email} value={user.email} disabled hint="Email tidak dapat diubah" />
-                  <div style={{ display:'flex', gap:8, marginTop:4 }}>
-                    <Btn onClick={() => setIsEditMode(false)} variant="ghost" style={{ flex:1 }}>Batal</Btn>
-                    <Btn onClick={handleSaveProfile} loading={isSaving} style={{ flex:2 }}>
-                      <Icon d={IC.save} size={14} /> Simpan Perubahan
+                  <div className="mt-2 flex gap-2.5">
+                    <Btn onClick={() => setIsEditMode(false)} variant="ghost" className="flex-1">Batal</Btn>
+                    <Btn onClick={handleSaveProfile} loading={isSaving} className="flex-[2]">
+                      <Icon d={IC.save} size={16} /> Simpan perubahan
                     </Btn>
                   </div>
                 </Card>
               )}
 
-              {/* Ubah Password Form */}
               {isPassMode && (
-                <Card style={{ animation:'fadeIn 0.2s ease', border:'1.5px solid #bfdbfe' }}>
-                  <SectionHeader title="Ubah Password"
-                    action={
-                      <button onClick={() => { setIsPassMode(false); setPassForm({ current_password:'', new_password:'', confirm_password:'' }); }}
-                        style={{ background:'none', border:'none', cursor:'pointer', color:'#9ca3af' }}>
-                        <Icon d={IC.x} size={17} />
-                      </button>
-                    }
-                  />
-                  <Field required label="Password Saat Ini" icon={IC.lock}
-                    type={showPass.current ? 'text' : 'password'}
-                    value={passForm.current_password}
-                    onChange={e => setPassForm(f => ({ ...f, current_password: e.target.value }))}
-                    placeholder="Masukkan password lama"
-                    rightEl={<EyeBtn field="current" />}
-                  />
-                  <Field required label="Password Baru" icon={IC.lock}
-                    type={showPass.new ? 'text' : 'password'}
-                    value={passForm.new_password}
-                    onChange={e => setPassForm(f => ({ ...f, new_password: e.target.value }))}
-                    placeholder="Minimal 6 karakter"
-                    hint="Minimal 6 karakter"
-                    rightEl={<EyeBtn field="new" />}
-                  />
-                  <Field required label="Konfirmasi Password Baru" icon={IC.lock}
-                    type={showPass.confirm ? 'text' : 'password'}
-                    value={passForm.confirm_password}
-                    onChange={e => setPassForm(f => ({ ...f, confirm_password: e.target.value }))}
-                    placeholder="Ulangi password baru"
-                    rightEl={<EyeBtn field="confirm" />}
-                  />
-
-                  {/* Strength indicator */}
-                  {passForm.new_password && (
-                    <div style={{ marginBottom:16 }}>
-                      <div style={{ display:'flex', gap:4, marginBottom:4 }}>
-                        {[1,2,3,4].map(i => {
-                          const len = passForm.new_password.length;
-                          const hasUpper = /[A-Z]/.test(passForm.new_password);
-                          const hasNum = /[0-9]/.test(passForm.new_password);
-                          const score = (len >= 6 ? 1 : 0) + (len >= 10 ? 1 : 0) + (hasUpper ? 1 : 0) + (hasNum ? 1 : 0);
-                          const colors = ['#ef4444','#f97316','#eab308','#16a34a'];
-                          return <div key={i} style={{ flex:1, height:3, borderRadius:2, background: i <= score ? colors[score-1] : '#e5e7eb', transition:'background 0.2s' }} />;
-                        })}
+                <Card active>
+                  <SectionHeader title="Ubah password" desc="Gunakan password yang tidak kamu pakai di situs lain." onClose={resetPass} />
+                  <Field required label="Password saat ini" icon={IC.lock} type={showPass.current ? 'text' : 'password'}
+                    value={passForm.current_password} onChange={e => setPassForm(f => ({ ...f, current_password: e.target.value }))}
+                    placeholder="Masukkan password lama" rightEl={eyeBtn('current')} />
+                  <Field required label="Password baru" icon={IC.lock} type={showPass.new ? 'text' : 'password'}
+                    value={passForm.new_password} onChange={e => setPassForm(f => ({ ...f, new_password: e.target.value }))}
+                    placeholder="Minimal 6 karakter" rightEl={eyeBtn('new')} />
+                  {pw && (
+                    <div className="-mt-2 mb-4" aria-live="polite">
+                      <div className="flex gap-1.5">
+                        {[1, 2, 3, 4].map(i => <span key={i} className={`flex-1 h-1.5 rounded-full transition-colors ${i <= pwScore ? pwTone : 'bg-gray-200'}`} />)}
                       </div>
-                      <p style={{ fontSize:11, color:'#6b7280' }}>
-                        {(() => {
-                          const len = passForm.new_password.length;
-                          const hasUpper = /[A-Z]/.test(passForm.new_password);
-                          const hasNum = /[0-9]/.test(passForm.new_password);
-                          const score = (len >= 6 ? 1 : 0) + (len >= 10 ? 1 : 0) + (hasUpper ? 1 : 0) + (hasNum ? 1 : 0);
-                          return ['Terlalu lemah','Lemah','Cukup kuat','Kuat'][score - 1] || 'Terlalu lemah';
-                        })()}
-                      </p>
+                      <p className="mt-1.5 text-xs text-gray-500">Kekuatan: <span className="font-medium text-gray-700">{['Terlalu lemah', 'Lemah', 'Cukup kuat', 'Kuat'][pwScore - 1] || 'Terlalu lemah'}</span></p>
                     </div>
                   )}
-
-                  <div style={{ display:'flex', gap:8, marginTop:4 }}>
-                    <Btn onClick={() => { setIsPassMode(false); setPassForm({ current_password:'', new_password:'', confirm_password:'' }); }} variant="ghost" style={{ flex:1 }}>Batal</Btn>
-                    <Btn onClick={handleChangePassword} loading={isSavingPass} style={{ flex:2 }}>
-                      <Icon d={IC.lock} size={14} /> Simpan Password
+                  <Field required label="Konfirmasi password baru" icon={IC.lock} type={showPass.confirm ? 'text' : 'password'}
+                    value={passForm.confirm_password} onChange={e => setPassForm(f => ({ ...f, confirm_password: e.target.value }))}
+                    placeholder="Ulangi password baru" rightEl={eyeBtn('confirm')} />
+                  <div className="mt-2 flex gap-2.5">
+                    <Btn onClick={resetPass} variant="ghost" className="flex-1">Batal</Btn>
+                    <Btn onClick={handleChangePassword} loading={isSavingPass} className="flex-[2]">
+                      <Icon d={IC.lock} size={16} /> Simpan password
                     </Btn>
                   </div>
                 </Card>
               )}
 
-              {/* Placeholder card when nothing active */}
-              {!isEditMode && !isPassMode && !isUpgradeMode && (
-                <Card style={{ border:'1px dashed #e5e7eb', background:'#fafafa', textAlign:'center', padding:'40px 24px' }}>
-                  <div style={{ color:'#d1d5db', marginBottom:10 }}><Icon d={IC.user} size={32} /></div>
-                  <p style={{ fontSize:13, color:'#9ca3af', fontWeight:500 }}>Pilih aksi di sebelah kiri untuk mengelola akun Anda.</p>
+              {/* Ringkasan akun saat tidak ada panel terbuka */}
+              {nothingOpen && (
+                <Card>
+                  <SectionHeader title="Kelola akun" desc="Perbarui data diri atau keamanan akunmu." />
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {[
+                      { icon: IC.edit, title: 'Edit data diri', desc: 'Nama dan nomor WhatsApp', onClick: () => setIsEditMode(true) },
+                      { icon: IC.lock, title: 'Ubah password', desc: 'Ganti password akunmu', onClick: () => setIsPassMode(true) },
+                    ].map((a) => (
+                      <button key={a.title} type="button" onClick={a.onClick} className="group flex items-center gap-3 rounded-2xl border border-gray-200 p-4 text-left hover:border-blue-300 hover:bg-blue-50/50 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+                        <span className="w-11 h-11 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><Icon d={a.icon} size={18} /></span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-sm font-semibold text-gray-900">{a.title}</span>
+                          <span className="block text-xs text-gray-500 mt-0.5">{a.desc}</span>
+                        </span>
+                        <span className="text-gray-300 group-hover:text-blue-600 transition-colors" aria-hidden="true">›</span>
+                      </button>
+                    ))}
+                  </div>
                 </Card>
               )}
 
-              {/* Upgrade Akun */}
+              {/* Upgrade akun (pencari) */}
               {user.role === 'pencari' && !isEditMode && !isPassMode && (
-                !isUpgradeMode ? (
-                  <UpgradeBanner user={user} onUpgrade={() => setIsUpgradeMode(true)} />
-                ) : (
-                  <Card style={{ animation:'fadeIn 0.2s ease', border:'1.5px solid #bfdbfe' }}>
-                    <SectionHeader title="Verifikasi Identitas"
-                      action={
-                        <button onClick={() => setIsUpgradeMode(false)} style={{ background:'none', border:'none', cursor:'pointer', color:'#9ca3af' }}>
-                          <Icon d={IC.x} size={17} />
-                        </button>
-                      }
-                    />
-                    <p style={{ fontSize:13, color:'#6b7280', marginBottom:16 }}>Upload dokumen untuk proses upgrade akun menjadi Pemilik Kos.</p>
+                isUpgradeMode && (
+                  <Card active>
+                    <SectionHeader title="Verifikasi identitas" desc="Unggah dokumen untuk upgrade akun menjadi Pemilik Kos." onClose={() => setIsUpgradeMode(false)} />
 
-                    {/* Steps */}
-                    <div style={{ display:'flex', gap:6, marginBottom:18, background:'#f9fafb', borderRadius:8, padding:10 }}>
-                      {['Upload KTP','Upload Selfie','Kirim'].map((s, i) => (
-                        <div key={s} style={{ flex:1, textAlign:'center' }}>
-                          <div style={{
-                            width:22, height:22, borderRadius:'50%', margin:'0 auto 4px',
-                            background:(i===0&&ktpFile)||(i===1&&selfieFile) ? '#16a34a' : '#e5e7eb',
-                            display:'flex', alignItems:'center', justifyContent:'center',
-                            fontSize:10, fontWeight:700, color:'#fff', transition:'background 0.3s'
-                          }}>
-                            {(i===0&&ktpFile)||(i===1&&selfieFile) ? <Icon d={IC.check} size={11} /> : i+1}
-                          </div>
-                          <p style={{ fontSize:10, color:'#6b7280', fontWeight:600 }}>{s}</p>
-                        </div>
-                      ))}
-                    </div>
+                    {/* Langkah */}
+                    <ol className="mb-5 flex items-center gap-2">
+                      {['Foto KTP', 'Selfie', 'Rekening'].map((st, i) => {
+                        const done = (i === 0 && ktpFile) || (i === 1 && selfieFile) || (i === 2 && bankComplete(bankForm));
+                        return (
+                          <li key={st} className="flex-1 flex items-center gap-2 min-w-0">
+                            <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${done ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-500'}`}>
+                              {done ? <Icon d={IC.check} size={13} /> : i + 1}
+                            </span>
+                            <span className="text-xs font-medium text-gray-700 truncate">{st}</span>
+                          </li>
+                        );
+                      })}
+                    </ol>
 
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:14 }}>
-                      <DropZone required label="Foto KTP Asli" sublabel="Klik untuk unggah" icon={IC.id} file={ktpFile}
+                    <div className="grid sm:grid-cols-2 gap-3 mb-6">
+                      <DropZone required label="Foto KTP asli" sublabel="Klik untuk unggah" icon={IC.id} file={ktpFile}
                         onChange={e => e.target.files[0] && setKtpFile(e.target.files[0])} />
                       <DropZone required label="Selfie + KTP" sublabel="Wajah & KTP terlihat" icon={IC.camera} file={selfieFile}
                         onChange={e => e.target.files[0] && setSelfieFile(e.target.files[0])} />
                     </div>
 
-                    <SectionHeader title="Rekening Pencairan Dana" />
-                    <p style={{ fontSize:13, color:'#6b7280', marginTop:-10, marginBottom:14 }}>
-                      Uang sewa yang dibayar lewat QRIS dicairkan admin ke rekening ini setelah penyewa check-in.
-                    </p>
+                    <h3 className="font-semibold text-gray-900">Rekening pencairan dana</h3>
+                    <p className="mt-1 mb-4 text-sm text-gray-500">Uang sewa yang dibayar lewat QRIS dicairkan admin ke rekening ini setelah penyewa check-in.</p>
                     <BankFields value={bankForm} onChange={setBankForm} />
 
-                    <div style={{ background:'#fefce8', border:'1px solid #fde047', borderRadius:8, padding:'9px 12px', fontSize:12, color:'#854d0e', marginBottom:14, display:'flex', gap:6, lineHeight:1.5 }}>
-                      <Icon d={IC.shield} size={13} />
+                    <p className="mb-4 flex items-start gap-2 rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-900">
+                      <span className="mt-0.5 shrink-0"><Icon d={IC.shield} size={15} /></span>
                       Dokumen Anda dienkripsi dan hanya digunakan untuk keperluan verifikasi.
-                    </div>
+                    </p>
 
-                    <Btn onClick={handleUpgradeSubmit} loading={isSubmitting} disabled={!ktpFile || !selfieFile || !bankComplete(bankForm)} style={{ width:'100%' }}>
-                      <Icon d={IC.upload} size={14} /> Kirim Pengajuan Verifikasi
+                    <Btn onClick={handleUpgradeSubmit} loading={isSubmitting} disabled={!ktpFile || !selfieFile || !bankComplete(bankForm)} className="w-full">
+                      <Icon d={IC.upload} size={16} /> Kirim pengajuan verifikasi
                     </Btn>
                   </Card>
                 )
@@ -682,14 +597,12 @@ export default function Profil({ onNavigateBack, onNavigate }) {
 
               {/* Rekening pencairan (pemilik) */}
               {user.role === 'pemilik' && !isEditMode && !isPassMode && (
-                <Card style={isBankMode ? { animation:'fadeIn 0.2s ease', border:'1.5px solid #bfdbfe' } : {}}>
-                  <SectionHeader title="Rekening Pencairan"
-                    action={isBankMode ? (
-                      <button onClick={() => setIsBankMode(false)} aria-label="Tutup" style={{ background:'none', border:'none', cursor:'pointer', color:'#9ca3af' }}>
-                        <Icon d={IC.x} size={17} />
-                      </button>
-                    ) : (
-                      <button onClick={openBankForm} style={{ background:'none', border:'none', cursor:'pointer', color:'#2563eb', fontSize:13, fontWeight:700 }}>
+                <Card active={isBankMode}>
+                  <SectionHeader
+                    title="Rekening pencairan"
+                    onClose={isBankMode ? () => setIsBankMode(false) : undefined}
+                    action={!isBankMode && (
+                      <button type="button" onClick={openBankForm} className="min-h-10 px-4 rounded-full border border-gray-300 text-sm font-semibold text-gray-800 hover:border-blue-600 hover:text-blue-700 transition-colors cursor-pointer">
                         {user.bank_account_number ? 'Ubah' : 'Isi rekening'}
                       </button>
                     )}
@@ -697,73 +610,26 @@ export default function Profil({ onNavigateBack, onNavigate }) {
                   {isBankMode ? (
                     <>
                       <BankFields value={bankForm} onChange={setBankForm} />
-                      <p style={{ fontSize:12, color:'#6b7280', marginBottom:12 }}>Admin akan melihat bahwa rekening baru saja diubah sebelum mentransfer.</p>
-                      <Btn onClick={handleSaveBank} loading={isSavingBank} disabled={!bankComplete(bankForm)} style={{ width:'100%' }}>Simpan Rekening</Btn>
+                      <p className="mb-4 text-sm text-gray-500">Admin akan melihat bahwa rekening baru saja diubah sebelum mentransfer.</p>
+                      <Btn onClick={handleSaveBank} loading={isSavingBank} disabled={!bankComplete(bankForm)} className="w-full">Simpan rekening</Btn>
                     </>
                   ) : user.bank_account_number ? (
-                    <p style={{ fontSize:14, color:'#111827', lineHeight:1.6 }}>
-                      <b>{user.bank_name}</b> · {user.bank_account_number}<br />
-                      <span style={{ color:'#6b7280' }}>a.n. {user.bank_account_name}</span>
-                    </p>
+                    <div className="flex items-center gap-3 rounded-2xl bg-gray-50 px-4 py-3">
+                      <span className="w-10 h-10 shrink-0 rounded-xl bg-white border border-gray-200 flex items-center justify-center text-gray-600"><Icon d={IC.shield} size={18} /></span>
+                      <div className="min-w-0 text-sm">
+                        <p className="font-semibold text-gray-900">{user.bank_name} · <span className="font-mono">{user.bank_account_number}</span></p>
+                        <p className="text-gray-500 truncate">a.n. {user.bank_account_name}</p>
+                      </div>
+                    </div>
                   ) : (
-                    <p style={{ fontSize:13, color:'#b45309' }}>Belum diisi. Dana pesanan QRIS tidak bisa dicairkan sebelum rekening diisi.</p>
+                    <p className="rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 text-sm text-amber-900">Belum diisi. Dana pesanan QRIS tidak bisa dicairkan sebelum rekening diisi.</p>
                   )}
                 </Card>
               )}
             </div>
           </div>
-        </div>
+        </main>
       </div>
-
-      {/* Responsive: stack to single column on mobile */}
-      <style>{`
-        @media (max-width: 680px) {
-          .profil-grid {
-            grid-template-columns: 1fr !important;
-          }
-        }
-      `}</style>
     </>
-  );
-}
-
-// ─── UPGRADE BANNER ──────────────────────────────────────────────────────────
-function UpgradeBanner({ user, onUpgrade }) {
-  const isPending = user.verification_status === 'pending';
-  return (
-    <Card style={{
-      background: isPending ? '#fefce8' : '#eff6ff',
-      border: `1px solid ${isPending ? '#fde047' : '#bfdbfe'}`
-    }}>
-      <div style={{ display:'flex', alignItems:'flex-start', gap:12 }}>
-        <div style={{
-          width:40, height:40, borderRadius:10, flexShrink:0,
-          background: isPending ? '#fef9c3' : '#dbeafe',
-          display:'flex', alignItems:'center', justifyContent:'center',
-          color: isPending ? '#a16207' : '#1d4ed8'
-        }}>
-          <Icon d={isPending ? IC.clock : IC.shield} size={20} />
-        </div>
-        <div style={{ flex:1 }}>
-          <p style={{ fontWeight:700, fontSize:14, color:'#111827', marginBottom:3 }}>
-            {isPending ? 'Sedang Diverifikasi' : 'Punya Kos untuk Disewakan?'}
-          </p>
-          <p style={{ fontSize:12, color:'#6b7280', lineHeight:1.6 }}>
-            {isPending
-              ? 'Dokumen Anda sedang kami periksa. Harap tunggu hingga 1×24 jam.'
-              : 'Upgrade akun menjadi Pemilik Kos untuk mulai mengiklankan properti Anda.'}
-          </p>
-          {!isPending && (
-            <button onClick={onUpgrade} style={{
-              marginTop:10, background:'#2563eb', color:'#fff', border:'none',
-              borderRadius:7, padding:'7px 14px', fontWeight:600, fontSize:13,
-              cursor:'pointer', fontFamily:'inherit'
-            }}>
-              Upgrade Akun
-            </button>
-          )}
-        </div>
-      </div>
-    </Card>
   );
 }
