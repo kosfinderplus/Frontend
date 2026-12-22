@@ -412,7 +412,7 @@ export default function Keranjang({ onNavigate, onNavigateDetail, initialTab = '
                     <dd className="text-right">{formatRupiah(selected.price_per_month)} × {selected.duration_months} bulan</dd>
                   </div>
                   <div className="flex justify-between items-baseline gap-3 py-3">
-                    <dt className="font-semibold text-gray-900">Total</dt>
+                    <dt className="font-semibold text-gray-900">Harga sewa</dt>
                     <dd className="text-xl font-bold text-blue-600">{formatRupiah(selected.subtotal)}</dd>
                   </div>
                 </dl>

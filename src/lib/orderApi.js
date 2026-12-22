@@ -9,10 +9,10 @@ export const orderApi = {
   checkVoucher: (cartItemId, code) =>
     request('/vouchers/check', { method: 'POST', body: { cart_item_id: cartItemId, code } }).then((r) => r.data),
 
-  async checkout({ cartItemId, paymentMethod, voucherCode }) {
+  async checkout({ cartItemId, voucherCode }) {
     const res = await request('/checkout', {
       method: 'POST',
-      body: { cart_item_id: cartItemId, payment_method: paymentMethod, voucher_code: voucherCode },
+      body: { cart_item_id: cartItemId, voucher_code: voucherCode },
     });
     notifyChanged();
     return res.data;
@@ -58,7 +58,7 @@ export const isVerifying = (order) => !!order.payment_claimed_at && !order.paid_
 
 export const statusLabel = (order) => {
   if (isVerifying(order)) return 'Menunggu verifikasi';
-  // Pesanan bayar di tempat yang masih "pending" menunggu konfirmasi, bukan pembayaran
+  // Pesanan lama yang bayar di tempat dan masih "pending" menunggu konfirmasi, bukan pembayaran
   if (order.status === 'pending' && order.payment_method === 'onsite') return 'Menunggu konfirmasi';
   return ORDER_STATUS[order.status]?.label ?? order.status;
 };

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import RequiredMark from '../components/RequiredMark';
-import { formatDate, formatRupiah } from '../lib/cartApi';
+import { formatDate, formatRupiah, SERVICE_FEE } from '../lib/cartApi';
 import { orderApi } from '../lib/orderApi';
 
 const REFRESH_MS = 30_000; // kuota dan masa berlaku voucher dicek ulang sesering ini
@@ -8,19 +7,6 @@ const REFRESH_MS = 30_000; // kuota dan masa berlaku voucher dicek ulang seserin
 const voucherLabel = (v) => (v.type === 'percent'
   ? `Diskon ${v.value}%${v.max_discount ? `, maks ${formatRupiah(v.max_discount)}` : ''}`
   : `Potongan ${formatRupiah(v.value)}`);
-
-const METHODS = [
-  {
-    key: 'online', title: 'QRIS', badge: 'Paling cepat',
-    text: 'Pindai dengan aplikasi bank atau e-wallet, paling banyak Rp 10 juta. Batas bayar 24 jam, lalu diperiksa admin.',
-    icon: <><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="3" width="6" height="6" rx="1" /><rect x="3" y="15" width="6" height="6" rx="1" /><path d="M15 15h2v2h-2zM19 19h2v2h-2zM15 19h2M21 15v2" /></>,
-  },
-  {
-    key: 'onsite', title: 'Bayar di tempat',
-    text: 'Bayar ke pemilik saat check-in. Kamar ditahan sampai tanggal mulai sewa.',
-    icon: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></>,
-  },
-];
 
 // Ikon garis kecil; dekoratif
 const Ico = ({ children, className = 'w-5 h-5' }) => (
@@ -30,7 +16,6 @@ const STEPS = ['Keranjang', 'Checkout', 'Bayar'];
 
 /** Langkah checkout untuk satu kos dari keranjang. */
 export default function Checkout({ item, onBack, onNavigate }) {
-  const [method, setMethod] = useState('online');
   const [code, setCode] = useState('');
   const [voucher, setVoucher] = useState(null); // { code, discount, total }
   const [voucherError, setVoucherError] = useState(null);
@@ -72,7 +57,7 @@ export default function Checkout({ item, onBack, onNavigate }) {
     setSubmitting(true);
     setError(null);
     try {
-      await orderApi.checkout({ cartItemId: item.id, paymentMethod: method, voucherCode: applied?.code });
+      await orderApi.checkout({ cartItemId: item.id, voucherCode: applied?.code });
       onNavigate('pesanan');
     } catch (err) {
       if (err.status === 401) { onNavigate('login'); return; }
@@ -83,7 +68,7 @@ export default function Checkout({ item, onBack, onNavigate }) {
     }
   };
 
-  const total = applied?.total ?? item.subtotal;
+  const total = applied?.total ?? item.subtotal + SERVICE_FEE;
   const card = 'bg-white rounded-3xl p-5 md:p-6';
   const title = 'font-poppins text-lg font-semibold text-gray-900';
 
@@ -130,32 +115,16 @@ export default function Checkout({ item, onBack, onNavigate }) {
             </dl>
           </section>
 
-          {/* METODE PEMBAYARAN */}
-          <fieldset className={card}>
-            <legend className="sr-only">Metode pembayaran</legend>
-            <h2 className={title} aria-hidden="true">Metode pembayaran<RequiredMark /></h2>
-            <div className="mt-4 flex flex-col gap-3">
-              {METHODS.map((m) => {
-                const on = method === m.key;
-                return (
-                  <label key={m.key} className={`flex items-start gap-4 rounded-2xl border p-4 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-600 ${on ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600' : 'border-gray-200 hover:border-blue-300'}`}>
-                    <input type="radio" name="payment" checked={on} onChange={() => setMethod(m.key)} className="sr-only" />
-                    <span className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center ${on ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600'}`}><Ico>{m.icon}</Ico></span>
-                    <span className="flex-1 min-w-0">
-                      <span className="flex items-center gap-2">
-                        <span className="font-semibold text-gray-900">{m.title}</span>
-                        {m.badge && <span className="rounded-full bg-green-50 text-green-700 text-[11px] font-medium px-2 py-0.5">{m.badge}</span>}
-                      </span>
-                      <span className="block text-sm text-gray-500 mt-1 leading-relaxed">{m.text}</span>
-                    </span>
-                    <span className={`mt-0.5 w-5 h-5 shrink-0 rounded-full border-2 flex items-center justify-center ${on ? 'border-blue-600 bg-blue-600' : 'border-gray-300 bg-white'}`} aria-hidden="true">
-                      {on && <span className="w-2 h-2 rounded-full bg-white" />}
-                    </span>
-                  </label>
-                );
-              })}
+          {/* PEMBAYARAN */}
+          <section className={`${card} flex items-start gap-4`} aria-labelledby="judul-bayar">
+            <span className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-blue-600 text-white">
+              <Ico><rect x="3" y="3" width="6" height="6" rx="1" /><rect x="15" y="3" width="6" height="6" rx="1" /><rect x="3" y="15" width="6" height="6" rx="1" /><path d="M15 15h2v2h-2zM19 19h2v2h-2zM15 19h2M21 15v2" /></Ico>
+            </span>
+            <div>
+              <h2 id="judul-bayar" className={title}>Pembayaran QRIS</h2>
+              <p className="text-sm text-gray-500 mt-1 leading-relaxed">Pindai dengan aplikasi bank atau e-wallet, paling banyak Rp 10 juta. Batas bayar 24 jam, lalu diperiksa admin.</p>
             </div>
-          </fieldset>
+          </section>
 
           {/* VOUCHER */}
           <form onSubmit={applyVoucher} className={card} noValidate>
@@ -243,6 +212,10 @@ export default function Checkout({ item, onBack, onNavigate }) {
                   <dd className="font-semibold">−{formatRupiah(applied.discount)}</dd>
                 </div>
               )}
+              <div className="flex justify-between gap-3">
+                <dt className="text-gray-600">Biaya layanan</dt>
+                <dd className="font-semibold text-gray-900">{formatRupiah(SERVICE_FEE)}</dd>
+              </div>
             </dl>
           </div>
 
@@ -251,13 +224,14 @@ export default function Checkout({ item, onBack, onNavigate }) {
               <span className="text-sm font-medium text-gray-700">Total bayar</span>
               <span className="font-poppins text-2xl font-bold text-blue-600">{formatRupiah(total)}</span>
             </div>
+            <p className="mt-1 text-xs text-gray-500">Ditambah kode unik Rp 1–499 di QRIS supaya pembayaranmu mudah dikenali.</p>
             {applied && <p className="mt-1 text-right text-xs text-green-700">Kamu hemat {formatRupiah(applied.discount)}</p>}
 
             {error && <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2 mt-4" role="alert">{error}</p>}
             <button onClick={submit} disabled={submitting || checking} aria-busy={submitting} className="w-full mt-4 min-h-12 inline-flex items-center justify-center gap-2 rounded-full bg-yellow-400 hover:bg-yellow-300 text-gray-900 font-semibold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
               {submitting
                 ? <><span className="w-4 h-4 rounded-full border-2 border-gray-900/30 border-t-gray-900 animate-spin" aria-hidden="true" />Memproses…</>
-                : <><Ico className="w-5 h-5"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></Ico>{method === 'online' ? 'Bayar sekarang' : 'Buat pesanan'}</>}
+                : <><Ico className="w-5 h-5"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></Ico>Bayar sekarang</>}
             </button>
             <button onClick={() => onBack()} disabled={submitting} className="w-full mt-2 min-h-11 text-sm font-medium text-gray-600 hover:text-blue-700 rounded-full cursor-pointer disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
               Kembali ke keranjang

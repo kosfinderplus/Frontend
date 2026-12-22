@@ -10,6 +10,7 @@ export const CART_CHANGED_EVENT = 'kosfinder:cart-changed';
 
 export const CART_MIN_MONTHS = 1;
 export const CART_MAX_MONTHS = 12;
+export const SERVICE_FEE = 4500; // sama dengan Order::SERVICE_FEE di backend
 export const MAX_START_DAYS = 3; // sama dengan Order::MAX_START_DAYS di backend
 
 export class ApiError extends Error {

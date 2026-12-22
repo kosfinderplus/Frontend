@@ -141,8 +141,8 @@ export default function QrisPayment({ order, busy, onClaim }) {
                 <span aria-live="polite">{copied ? 'Tersalin ✓' : 'Salin'}</span>
               </button>
             </div>
-            {order.unique_code > 0 && (
-              <p className="mt-1 text-xs text-gray-500">Sudah dipotong kode unik {formatRupiah(order.unique_code)} supaya pembayaranmu mudah dikenali.</p>
+            {order.service_fee > 0 && (
+              <p className="mt-1 text-xs text-gray-500">Sudah termasuk biaya layanan {formatRupiah(order.service_fee)} dan kode unik {formatRupiah(order.unique_code)} supaya pembayaranmu mudah dikenali.</p>
             )}
           </div>
 

@@ -54,7 +54,7 @@ function BenefitPreview({ step }) {
       </div>
       {[
         { n: 'Rina A.', r: 'Kamar standar · 6 bulan', d: 'Mulai 2 Jan 2027', s: 'Lunas', t: 'bg-green-50 text-green-700' },
-        { n: 'Dimas P.', r: 'Kamar AC · 3 bulan', d: 'Mulai 5 Jan 2027', s: 'Bayar di tempat', t: 'bg-amber-50 text-amber-800' },
+        { n: 'Dimas P.', r: 'Kamar AC · 3 bulan', d: 'Mulai 5 Jan 2027', s: 'Menunggu verifikasi', t: 'bg-amber-50 text-amber-800' },
       ].map((o) => (
         <div key={o.n} className="mt-3 rounded-2xl border border-gray-200 p-3">
           <div className="flex items-center justify-between gap-2">
