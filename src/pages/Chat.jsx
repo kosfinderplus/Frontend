@@ -7,6 +7,8 @@ import { formatRupiah } from '../lib/cartApi';
 const PLACEHOLDER_IMG = 'https://placehold.co/600x400?text=KosFinder';
 const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1';
 
+const SUPPORT_LABEL = 'Pertanyaan ke KosFinder+'; // chat tanpa kos, dari kotak tanya di Home
+
 const myId = () => { try { return JSON.parse(localStorage.getItem('user'))?.user_id; } catch { return null; } };
 const time = (iso) => new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 const day = (iso) => new Date(iso).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -122,10 +124,10 @@ export default function Chat({ initialChatId = null, onNavigate }) {
 
   const filtered = (chats || []).filter((c) => {
     const q = query.trim().toLowerCase();
-    return !q || c.partner.user_name.toLowerCase().includes(q) || (c.kos.kos_name || '').toLowerCase().includes(q);
+    return !q || c.partner.user_name.toLowerCase().includes(q) || (c.kos.kos_name || SUPPORT_LABEL).toLowerCase().includes(q);
   });
   const { kos, partner } = detail || {};
-  const partnerRole = partner?.role === 'pemilik' ? 'Pemilik kos' : 'Pencari kos';
+  const partnerRole = { pemilik: 'Pemilik kos', admin: 'Admin KosFinder+' }[partner?.role] || 'Pencari kos';
 
   return (
     <div className="h-dvh bg-blue-50 font-jakarta text-gray-900 flex flex-col overflow-hidden">
@@ -169,7 +171,7 @@ export default function Chat({ initialChatId = null, onNavigate }) {
                             <span className="text-sm font-semibold truncate">{c.partner.user_name}</span>
                             <span className="text-[11px] text-gray-400 shrink-0">{listTime(c.last_message?.created_at)}</span>
                           </span>
-                          <span className="block text-xs text-blue-700 truncate">{c.kos.kos_name}</span>
+                          <span className="block text-xs text-blue-700 truncate">{c.kos.kos_name || SUPPORT_LABEL}</span>
                           <span className="flex items-center justify-between gap-2">
                             <span className={`text-xs truncate ${c.unread ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>
                               {c.last_message ? `${c.last_message.sender_id === me ? 'Kamu: ' : ''}${c.last_message.body}` : 'Belum ada pesan'}
@@ -198,6 +200,7 @@ export default function Chat({ initialChatId = null, onNavigate }) {
                   {partner && <Avatar person={partner} size="w-10 h-10" />}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold truncate">{partner?.user_name || '...'}</p>
+                    {partner && !kos && <p className="text-xs text-blue-700 truncate">{SUPPORT_LABEL}</p>}
                     {kos && (
                       <button type="button" onClick={() => onNavigate(`detail-${kos.kos_id}`)} className={`block max-w-full text-xs text-blue-700 hover:underline truncate cursor-pointer rounded ${ring}`}>
                         {kos.kos_name}
@@ -258,7 +261,7 @@ export default function Chat({ initialChatId = null, onNavigate }) {
           {/* ── Info kos + profil lawan bicara ── */}
           <aside aria-label="Info kos dan profil" className="hidden lg:flex flex-col min-h-0 overflow-y-auto border-l border-gray-100 p-5 gap-6">
             {!kos ? (
-              <p className="text-sm text-gray-400">{selectedId ? '' : 'Info kos akan tampil di sini.'}</p>
+              <p className="text-sm text-gray-500">{!selectedId ? 'Info kos akan tampil di sini.' : partner ? 'Pertanyaan umum, tidak terkait kos tertentu.' : ''}</p>
             ) : (
               <>
                 <section>

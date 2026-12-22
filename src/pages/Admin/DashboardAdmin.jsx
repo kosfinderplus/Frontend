@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import LogoKosfinder from '../../assets/Logo-Kosfinder.svg';
+import ChatButton from '../../components/ChatButton';
 import { request } from '../../lib/cartApi';
 
 
@@ -283,7 +284,7 @@ export function AdminNavbar({ current, onNavigate }) {
       {/* ─── NAVBAR ─── */}
       <div className="sticky top-0 z-40 px-3 pt-3 md:px-5 md:pt-5">
         <header className="flex items-center justify-between gap-3 sm:grid sm:grid-cols-[1fr_auto_1fr] rounded-full bg-white/95 px-4 py-2 shadow-md backdrop-blur-md md:px-6">
-          <div className="flex shrink-0 items-center gap-2 md:gap-3">
+          <div className="-ml-5 flex shrink-0 items-center gap-2 sm:ml-0 md:gap-3">
             <img src={LogoKosfinder} alt="KosFinder+" className="h-8 w-auto md:h-9" />
           </div>
 
@@ -294,12 +295,13 @@ export function AdminNavbar({ current, onNavigate }) {
             )}
           </nav>
 
-          <div className="flex items-center gap-2 sm:justify-self-end">
+          <div className="flex items-center gap-1 sm:gap-2 sm:justify-self-end">
             {ADMIN_PAGES.filter(([page]) => page !== current).map(([page, label]) => (
               <button key={page} type="button" onClick={() => onNavigate(page)} className={`sm:hidden min-h-10 rounded-full bg-blue-50 px-3 text-sm font-medium text-gray-800 cursor-pointer ${ring}`}>
                 {label}
               </button>
             ))}
+            <ChatButton onClick={() => onNavigate('chat')} />
             <div ref={profileRef} className="relative">
               <button
                 type="button"

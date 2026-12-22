@@ -51,7 +51,7 @@ const SECTIONS = [
     ['Vercel: hosting website.',
      'Render: server aplikasi dan basis data PostgreSQL.',
      'Cloudinary: penyimpanan foto kos, foto profil, foto ulasan, dokumen verifikasi pemilik, dan bukti pembayaran.',
-     'Brevo: pengiriman email kode verifikasi.',
+     'Brevo: pengiriman email kode verifikasi dan pertanyaan yang Anda kirim ke tim KosFinder+ dari Beranda (beserta nama dan email Anda).',
      'Google: masuk dan daftar dengan akun Google.',
      'OpenStreetMap: peta lokasi kos.'],
     'Sebagian penyedia tersebut memproses data di server di luar Indonesia. Transfer Data Pribadi ke luar Indonesia dilakukan dengan memperhatikan ketentuan UU PDP.',
