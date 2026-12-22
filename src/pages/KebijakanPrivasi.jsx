@@ -1,7 +1,7 @@
 import SiteHeader from '../components/SiteHeader';
 
 export const PRIVACY_UPDATED = '23 Desember 2026';
-const CONTACT_EMAIL = 'kosfinder2026@gmail.com';
+export const CONTACT_EMAIL = 'kosfinder2026@gmail.com';
 
 // Isi diambil dari draft BA (bagian D) dan disesuaikan dengan fitur yang benar-benar ada.
 const SECTIONS = [
@@ -41,10 +41,10 @@ const SECTIONS = [
     'Ulasan hanya dapat diberikan oleh penyewa yang memiliki pesanan di kos tersebut. Nama akun Anda, rating, isi ulasan, dan foto ulasan ditampilkan secara publik; kode booking tidak ditampilkan. Pemilik kos dapat membalas ulasan. Pastikan konten yang Anda unggah tidak memuat Data Pribadi orang lain tanpa dasar yang sah. Kami dapat memoderasi konten untuk menjaga keamanan dan kualitas platform.',
   ]],
   ['Informasi Pemilik Kos dan Listing', [
-    'Informasi listing (nama kos, alamat, lokasi, foto, harga, fasilitas, peraturan, dan tipe kamar) ditampilkan kepada pengunjung, bersama nama dan foto profil pemilik di halaman chat. Nomor WhatsApp pemilik tidak ditampilkan kepada publik. Foto KTP, foto selfie, dan data rekening bank pemilik tidak ditampilkan kepada publik dan hanya dapat diakses oleh admin. Pemilik wajib memastikan informasi kos akurat dan berhak mengunggah foto yang diberikan.',
+    'Informasi listing (nama kos, alamat, lokasi, foto, harga, fasilitas, peraturan, dan tipe kamar) ditampilkan kepada pengunjung, bersama nama dan foto profil pemilik di halaman chat. Foto KTP, foto selfie, dan data rekening bank pemilik tidak ditampilkan kepada publik dan hanya dapat diakses oleh admin. Pemilik wajib memastikan informasi kos akurat dan berhak mengunggah foto yang diberikan.',
   ]],
   ['Chat dengan Pemilik Kos', [
-    'Tombol “Chat pemilik” membuka percakapan di dalam KosFinder+. Isi pesan, waktu kirim, dan status baca disimpan di server kami agar riwayat chat bisa dibuka lagi. Percakapan hanya dapat dilihat oleh Anda dan lawan bicara Anda; lawan bicara dapat melihat nama dan foto profil Anda, tetapi tidak email atau nomor WhatsApp Anda. Pemilik kos juga dapat melihat nama akun Anda sebagai peminat kosnya. Jangan mengirim data sensitif seperti password, PIN, atau kode OTP lewat chat.',
+    'Tombol “Chat pemilik” membuka percakapan di dalam KosFinder+. Isi pesan, waktu kirim, dan status baca disimpan di server kami agar riwayat chat bisa dibuka lagi. Percakapan hanya dapat dilihat oleh Anda dan lawan bicara Anda; lawan bicara dapat melihat nama dan foto profil Anda, tetapi tidak email Anda. Pemilik kos juga dapat melihat nama akun Anda sebagai peminat kosnya. Jangan mengirim data sensitif seperti password, PIN, atau kode OTP lewat chat.',
   ]],
   ['Pihak Ketiga dan Penyedia Layanan', [
     'Kami menggunakan penyedia layanan berikut untuk menjalankan platform:',

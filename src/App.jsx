@@ -8,6 +8,8 @@ import RegisterPencari from './pages/Register';
 import Profil from './pages/Profil';
 import Pengaturan from './pages/Pengaturan';
 import KebijakanPrivasi from './pages/KebijakanPrivasi';
+import Tentang from './pages/Tentang';
+import Kredit from './pages/Kredit';
 import KelolaKos from './pages/KelolaKos';
 import Riwayat from './pages/Riwayat';
 import Keranjang from './pages/Keranjang';
@@ -274,10 +276,14 @@ export default function App() {
       case 'kebijakan':
         return <KebijakanPrivasi onNavigate={handleHomeNavigate} />;
 
+      case 'tentang':
+        return <Tentang onNavigate={handleHomeNavigate} />;
+
+      case 'kredit':
+        return <Kredit onNavigate={handleHomeNavigate} />;
+
       case 'ubah-password':
       case 'bantuan':
-      case 'tentang':
-      case 'kredit':
         return (
           <div className="min-h-screen bg-[#F5F5F5] flex flex-col items-center justify-center gap-4">
             <p className="text-gray-400 font-semibold text-sm capitalize">

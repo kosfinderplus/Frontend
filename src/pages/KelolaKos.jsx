@@ -244,7 +244,6 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil, onNavigate
     city: '',
     address: '',
     description: '',
-    whatsapp_contact: '',
     latitude: -7.282356,
     longitude: 112.794925,
   });
@@ -316,7 +315,6 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil, onNavigate
       city: kos.city,
       address: kos.address,
       description: kos.description ?? '',
-      whatsapp_contact: kos.whatsapp_contact || '',
       latitude: parseFloat(kos.latitude) || null,
       longitude: parseFloat(kos.longitude) || null,
     });
@@ -348,7 +346,6 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil, onNavigate
     setEditingId(null);
     setFormData({
       kos_name: '', gender_type: 'Campur', city: '', address: '', description: '',
-      whatsapp_contact: '',
       latitude: -7.282356, longitude: 112.794925,
     });
     setSelectedFacilities([]);
@@ -422,7 +419,7 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil, onNavigate
     setIsUploading(true);
 
     const body = new FormData();
-    ['kos_name', 'gender_type', 'city', 'address', 'description', 'whatsapp_contact'].forEach((k) => body.append(k, formData[k]));
+    ['kos_name', 'gender_type', 'city', 'address', 'description'].forEach((k) => body.append(k, formData[k]));
     body.append('latitude', formData.latitude ?? '');
     body.append('longitude', formData.longitude ?? '');
     body.append('facilities', JSON.stringify(selectedFacilities));
@@ -1008,27 +1005,6 @@ export default function KelolaKos({ onNavigateBack, onNavigateProfil, onNavigate
                         <option value="Pria">Khusus Pria</option>
                         <option value="Wanita">Khusus Wanita</option>
                       </select>
-                    </div>
-                    <div className="col-span-1 md:col-span-2">
-                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                        Nomor WhatsApp yang Bisa Dihubungi<RequiredMark />
-                        <span className="ml-1.5 text-xs font-normal text-gray-400">(nomor penjaga atau nomor Anda sendiri)</span>
-                      </label>
-                      <div className="flex">
-                        <span className="inline-flex items-center px-4 bg-gray-100 border border-r-0 border-gray-200 rounded-l-xl text-gray-500 text-sm font-semibold select-none">
-                          +62
-                        </span>
-                        <input
-                          type="tel"
-                          name="whatsapp_contact"
-                          value={formData.whatsapp_contact}
-                          onChange={handleInputChange}
-                          placeholder="81234567890"
-                          required
-                          className="flex-1 px-4 py-3 bg-gray-50 border border-gray-200 rounded-r-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-colors"
-                        />
-                      </div>
-                      <p className="text-xs text-gray-400 mt-1.5">Tanpa angka 0 di depan. Contoh: 81234567890</p>
                     </div>
                   </div>
                 </div>

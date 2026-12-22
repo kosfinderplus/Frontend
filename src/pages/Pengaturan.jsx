@@ -58,7 +58,7 @@ const GROUPS = [
       { title: 'Tanya KosFinder+', desc: 'Ada kendala saat mencari atau memesan kos? Tanyakan di sini.', action: 'Tanya', to: 'bantuan' },
     ]},
     { id: 'tentang', label: 'Tentang', icon: 'info', title: 'Tentang', rows: [
-      { title: 'Tentang kami', desc: 'Siapa di balik KosFinder+.', action: 'Baca', to: 'tentang' },
+      { title: 'Tentang kami', desc: 'Apa itu KosFinder+ dan kenapa kami membuatnya.', action: 'Baca', to: 'tentang' },
       { title: 'Kebijakan privasi', desc: 'Data apa yang kami simpan dan untuk apa.', action: 'Baca', to: 'kebijakan' },
       { title: 'Kredit & atribut', desc: 'Sumber foto, ikon, dan peta yang dipakai.', action: 'Baca', to: 'kredit' },
     ]},
